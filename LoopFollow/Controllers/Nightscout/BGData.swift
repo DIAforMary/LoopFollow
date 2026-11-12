@@ -2,6 +2,7 @@
 // BGData.swift
 
 import Foundation
+import SwiftUI
 
 extension MainViewController {
     /// Number of days of BG history to request from the source. One extra day is
@@ -191,6 +192,15 @@ extension MainViewController {
                 LogManager.shared.log(category: .nightscout,
                                       message: "Reading is close to 5 minutes old (\(secondsAgo) sec). Scheduling next fetch in 5 seconds.",
                                       isDebug: true)
+            } else if data[0].isMinuteReading, secondsAgo < 3 * 60 {
+                // Fork feature (libre-1min-display): Libre 3 minute readings from
+                // the DIAforMary/Trio test branch arrive every minute, so fetch
+                // again shortly after the next one is due.
+                delayToSchedule = max(10, 60 - secondsAgo + Double(Storage.shared.bgUpdateDelay.value))
+                LogManager.shared.log(category: .nightscout,
+                                      message: "Fresh minute reading. Scheduling next fetch in \(delayToSchedule) seconds.",
+                                      isDebug: true)
+                TaskScheduler.shared.rescheduleTask(id: .alarmCheck, to: Date().addingTimeInterval(3))
             } else {
                 delayToSchedule = 300 - secondsAgo + Double(Storage.shared.bgUpdateDelay.value)
                 LogManager.shared.log(category: .nightscout,
@@ -226,7 +236,12 @@ extension MainViewController {
                     continue
                 }
 
-                let reading = ShareGlucoseData(sgv: sgvValue, date: readingTimestamp, direction: data[data.count - 1 - i].direction)
+                let reading = ShareGlucoseData(
+                    sgv: sgvValue,
+                    date: readingTimestamp,
+                    direction: data[data.count - 1 - i].direction,
+                    device: data[data.count - 1 - i].device
+                )
                 bgData.append(reading)
             }
         }
@@ -320,6 +335,10 @@ extension MainViewController {
             Storage.shared.lastDeltaMgdl.value = Double(deltaBG)
             Storage.shared.lastTrendCode.value = entries[latestEntryIndex].direction
 
+            // Fork feature (libre-1min-display): 5-minute value + minute
+            // reading for the main display, only while minute readings arrive.
+            Observable.shared.minuteReadingDisplay.value = self.makeMinuteReadingDisplay(entries: entries)
+
             // Mark BG data as loaded for initial loading state
             self.markDataLoaded("bg")
 
@@ -341,5 +360,134 @@ extension MainViewController {
             }
             Storage.shared.lastBGChecked.value = Date()
         }
+    }
+
+    // MARK: - Fork feature (DIAforMary/LoopFollow, branch libre-1min-display)
+
+    /// Builds the main-display values when Libre 3 minute readings from the
+    /// DIAforMary/Trio test branch (`device: "Trio-LibreLoop-1min"`) are in
+    /// the data. Returns `nil`, i.e. the original LoopFollow display, when
+    /// - no minute reading is younger than 15 minutes,
+    /// - there are fewer than two 5-minute readings, or
+    /// - the last 5-minute reading is older than 15 minutes.
+    /// Display only: alarms, badge, Live Activity, contact image and the
+    /// graph keep using the data exactly as before.
+    func makeMinuteReadingDisplay(entries: [ShareGlucoseData]) -> MinuteReadingDisplay? {
+        let now = dateTimeUtils.getNowTimeIntervalUTC()
+        let freshness: TimeInterval = 15 * 60
+
+        guard let newest = entries.last,
+              let newestMinute = entries.last(where: { $0.isMinuteReading }),
+              now - newestMinute.date < freshness
+        else { return nil }
+
+        let fiveMinute = entries.filter { !$0.isMinuteReading }
+        guard fiveMinute.count >= 2 else { return nil }
+        let latestFive = fiveMinute[fiveMinute.count - 1]
+        let priorFive = fiveMinute[fiveMinute.count - 2]
+        guard now - latestFive.date < freshness else { return nil }
+
+        // Upper part: newest reading and which reading after the 5-minute one.
+        let minutesAfter = max(0, Int(((newest.date - latestFive.date) / 60).rounded()))
+        // "#1" … "#4" for the minute readings after a 5-minute reading,
+        // "#5" for the 5-minute reading itself (same as the Trio bubble).
+        let minuteCountText = "#\(minutesAfter == 0 ? 5 : minutesAfter)"
+
+        // 5-min dev: newest reading minus the last 5-minute reading.
+        let fiveDeviation = newest.sgv - latestFive.sgv
+        let fiveDeviationMinutes = max(1, (newest.date - latestFive.date) / 60)
+
+        // 1-min dev: newest reading minus the reading before it (30 s ... 3 min earlier).
+        var oneDeviationText: String?
+        var oneDeviationArrow: String?
+        if entries.count >= 2 {
+            let previous = entries[entries.count - 2]
+            let gap = newest.date - previous.date
+            if gap >= 30, gap <= 180 {
+                let deviation = newest.sgv - previous.sgv
+                oneDeviationText = deviationText(deviation)
+                oneDeviationArrow = deviationArrow(deviation, minutes: gap / 60)
+            }
+        }
+
+        return MinuteReadingDisplay(
+            minuteBGText: bgDisplayText(newest.sgv),
+            minuteBGColor: bgColor(for: newest.sgv),
+            minuteDirectionText: minuteArrow(forDirection: newest.direction),
+            minuteDate: newest.date,
+            minuteCountText: minuteCountText,
+            fiveMinuteDeviationText: deviationText(fiveDeviation),
+            fiveMinuteDeviationArrow: deviationArrow(fiveDeviation, minutes: fiveDeviationMinutes),
+            oneMinuteDeviationText: oneDeviationText,
+            oneMinuteDeviationArrow: oneDeviationArrow,
+            fiveMinuteBGText: bgDisplayText(latestFive.sgv),
+            fiveMinuteBGColor: bgColor(for: latestFive.sgv),
+            fiveMinuteDirectionText: minuteArrow(forDirection: latestFive.direction),
+            fiveMinuteDeltaText: signedDisplayText(latestFive.sgv - priorFive.sgv),
+            fiveMinuteDate: latestFive.date
+        )
+    }
+
+    /// Deviation with sign in display units; "±0" when equal.
+    private func deviationText(_ value: Int) -> String {
+        value == 0 ? "±0" : signedDisplayText(value)
+    }
+
+    /// Arrow for a change over a time span, with Nightscout's trend thresholds
+    /// per minute (mg/dL/min): > 3 ↑↑, > 2 ↑, > 1 ↗, −1 … 1 →, < −1 ↘, < −2 ↓, < −3 ↓↓.
+    private func deviationArrow(_ change: Int, minutes: Double) -> String {
+        let rate = Double(change) / max(minutes, 0.5)
+        switch rate {
+        case 3...: return minuteArrow(forDirection: "DoubleUp")
+        case 2 ..< 3: return minuteArrow(forDirection: "SingleUp")
+        case 1 ..< 2: return minuteArrow(forDirection: "FortyFiveUp")
+        case -1 ..< 1: return minuteArrow(forDirection: "Flat")
+        case -2 ..< -1: return minuteArrow(forDirection: "FortyFiveDown")
+        case -3 ..< -2: return minuteArrow(forDirection: "SingleDown")
+        default: return minuteArrow(forDirection: "DoubleDown")
+        }
+    }
+
+    /// Arrow glyphs for the minute display. Same glyphs as LoopFollow's
+    /// `bgDirectionGraphic`, but both diagonal arrows carry U+FE0E so iOS always
+    /// draws them as text (never as emoji), triple arrows are included, and
+    /// undetermined/unknown trends give "" (no "-" next to the big number,
+    /// where it could be read as a minus sign).
+    private func minuteArrow(forDirection direction: String?) -> String {
+        switch direction ?? "" {
+        case "TripleUp": return "↑↑↑"
+        case "DoubleUp": return "↑↑"
+        case "SingleUp": return "↑"
+        case "FortyFiveUp": return "\u{2197}\u{FE0E}"
+        case "Flat": return "→"
+        case "FortyFiveDown": return "\u{2198}\u{FE0E}"
+        case "SingleDown": return "↓"
+        case "DoubleDown": return "↓↓"
+        case "TripleDown": return "↓↓↓"
+        default: return ""
+        }
+    }
+
+    /// Same text rules as the original big number (LOW / HIGH / display units).
+    private func bgDisplayText(_ sgv: Int) -> String {
+        if sgv <= globalVariables.minDisplayGlucose { return "LOW" }
+        if sgv >= globalVariables.maxDisplayGlucose { return "HIGH" }
+        return Localizer.toDisplayUnits(String(sgv))
+    }
+
+    /// Delta text with sign, in display units, like the original delta.
+    private func signedDisplayText(_ value: Int) -> String {
+        value < 0
+            ? Localizer.toDisplayUnits(String(value))
+            : "+" + Localizer.toDisplayUnits(String(value))
+    }
+
+    /// Same color rules as `updateBGTextAppearance()`.
+    private func bgColor(for sgv: Int) -> Color {
+        guard Storage.shared.colorBGText.value else { return .primary }
+        let thresholds = UnitSettingsStore.shared.effectiveThresholds()
+        if Double(sgv) >= thresholds.high { return .yellow }
+        if Double(sgv) <= thresholds.low { return .red }
+        return .green
     }
 }
