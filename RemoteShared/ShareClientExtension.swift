@@ -12,6 +12,19 @@ public struct ShareGlucoseData: Decodable {
     var direction: String?
     /// Where an LF Hub bundle reading was fetched: "dexcom" or "nightscout".
     var source: String?
+    /// Nightscout `device` field (fork feature, DIAforMary/LoopFollow branch
+    /// libre-1min-display). `nil` for Dexcom Share and most uploaders.
+    var device: String?
+
+    /// `device` value of the Libre 3 minute readings uploaded by the
+    /// DIAforMary/Trio test branch. Trio's own 5-minute readings have no
+    /// `device` field.
+    static let minuteReadingDevice = "Trio-LibreLoop-1min"
+
+    /// `true` for a Libre 3 minute reading from the DIAforMary/Trio test branch.
+    var isMinuteReading: Bool {
+        device == Self.minuteReadingDevice
+    }
 
     enum CodingKeys: String, CodingKey {
         case sgv // Sensor Blood Glucose
@@ -20,6 +33,7 @@ public struct ShareGlucoseData: Decodable {
         case date
         case direction
         case source
+        case device
     }
 
     // Decoder initializer for handling JSON data
@@ -40,13 +54,15 @@ public struct ShareGlucoseData: Decodable {
         date = try container.decode(TimeInterval.self, forKey: .date)
         direction = try container.decodeIfPresent(String.self, forKey: .direction)
         source = try? container.decodeIfPresent(String.self, forKey: .source)
+        device = try? container.decodeIfPresent(String.self, forKey: .device)
     }
 
-    public init(sgv: Int, date: TimeInterval, direction: String?, source: String? = nil) {
+    public init(sgv: Int, date: TimeInterval, direction: String?, source: String? = nil, device: String? = nil) {
         self.sgv = sgv
         self.date = date
         self.direction = direction
         self.source = source
+        self.device = device
     }
 }
 
