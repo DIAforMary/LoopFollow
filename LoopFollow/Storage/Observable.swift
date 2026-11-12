@@ -9,8 +9,44 @@ import SwiftUI
  Observable in memory storage
  */
 
+/// Fork feature (DIAforMary/LoopFollow, branch libre-1min-display): what the
+/// main BG display shows while Libre 3 minute readings from the DIAforMary/Trio
+/// test branch arrive. `nil` = original LoopFollow display.
+struct MinuteReadingDisplay: Equatable {
+    // Upper part: newest reading (normally a minute reading).
+
+    /// Newest reading, big number, with its own trend arrow.
+    let minuteBGText: String
+    let minuteBGColor: Color
+    let minuteDirectionText: String
+    /// Time of the newest reading (seconds since 1970); next one expected 60 s later.
+    let minuteDate: TimeInterval
+    /// Position in the 5-minute cycle: "#1" … "#4", "#5" = the 5-minute reading.
+    let minuteCountText: String
+    /// Newest reading minus the last 5-minute reading, with arrow.
+    let fiveMinuteDeviationText: String
+    let fiveMinuteDeviationArrow: String
+    /// Newest reading minus the reading before it (about 1 minute earlier), with arrow.
+    /// `nil` if there is no reading 30 s ... 3 min earlier.
+    let oneMinuteDeviationText: String?
+    let oneMinuteDeviationArrow: String?
+
+    // Lower part: last 5-minute reading (Trio's own entry).
+
+    let fiveMinuteBGText: String
+    let fiveMinuteBGColor: Color
+    /// Trend arrow of the 5-minute reading and its delta to the previous one.
+    let fiveMinuteDirectionText: String
+    let fiveMinuteDeltaText: String
+    /// Time of the last 5-minute reading; next one expected about 5 minutes later.
+    let fiveMinuteDate: TimeInterval
+}
+
 class Observable {
     static let shared = Observable()
+
+    /// Fork feature (libre-1min-display), see `MinuteReadingDisplay`.
+    var minuteReadingDisplay = ObservableValue<MinuteReadingDisplay?>(default: nil)
 
     var tempTarget = ObservableValue<HKQuantity?>(default: nil)
     var override = ObservableValue<String?>(default: nil)
