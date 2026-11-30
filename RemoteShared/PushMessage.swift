@@ -45,6 +45,8 @@ struct CommandPayload: Encodable {
     var scheduledTime: TimeInterval?
     var commandID: String?
     var mealID: String?
+    /// Fork (libre-1min-display): on/off for `set_auto_insulin_pause`.
+    var enabled: Bool?
     var returnNotification: ReturnNotificationInfo?
 
     var apnsCollapseID: String {
@@ -68,6 +70,7 @@ struct CommandPayload: Encodable {
         case scheduledTime = "scheduled_time"
         case commandID = "command_id"
         case mealID = "meal_id"
+        case enabled
         case returnNotification = "return_notification"
     }
 }
