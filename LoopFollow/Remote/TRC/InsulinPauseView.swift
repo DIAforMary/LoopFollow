@@ -23,9 +23,16 @@ struct InsulinPauseView: View {
     @State private var statusMessage: String?
     @State private var isLoading = false
 
+    /// Last on/off command sent from this phone (Trio's confirmation is the
+    /// authoritative answer).
+    @AppStorage("InsulinPause.autoLastSent") private var autoLastSent = ""
+    @AppStorage("InsulinPause.autoLastSentDate") private var autoLastSentDate: Double = 0
+
     enum AlertType {
         case confirmPause
         case confirmResume
+        case confirmAutoOn
+        case confirmAutoOff
         case statusSuccess
         case statusFailure
     }
@@ -59,6 +66,46 @@ struct InsulinPauseView: View {
                             }
                             .tint(.orange)
                             .disabled(isLoading)
+                        }
+
+                        Section(
+                            header: Text("Automatic Insulin Pause"),
+                            footer: Text("When switched on in Trio, Trio pauses insulin for 30 min if two minute readings in a row are below 80 mg/dL and IOB is at least 1 U (limits set in Trio). Switch it off here if you don't want it. A running pause is ended with \"Resume Insulin Now\".")
+                        ) {
+                            Button {
+                                alertType = .confirmAutoOff
+                                showAlert = true
+                            } label: {
+                                HStack {
+                                    Text("Turn Automatic Pause Off")
+                                    Spacer()
+                                    Image(systemName: "bolt.slash")
+                                        .font(.title2)
+                                }
+                            }
+                            .tint(.red)
+                            .disabled(isLoading)
+                            Button {
+                                alertType = .confirmAutoOn
+                                showAlert = true
+                            } label: {
+                                HStack {
+                                    Text("Turn Automatic Pause On")
+                                    Spacer()
+                                    Image(systemName: "bolt")
+                                        .font(.title2)
+                                }
+                            }
+                            .disabled(isLoading)
+                            if !autoLastSent.isEmpty {
+                                HStack {
+                                    Text("Last sent from this phone")
+                                    Spacer()
+                                    Text("\(autoLastSent) · \(Date(timeIntervalSince1970: autoLastSentDate).formatted(date: .abbreviated, time: .shortened))")
+                                        .foregroundColor(.secondary)
+                                }
+                                .font(.footnote)
+                            }
                         }
 
                         Section(header: Text("Resume Insulin")) {
@@ -101,6 +148,20 @@ struct InsulinPauseView: View {
                         primaryButton: .default(Text("Resume"), action: sendResume),
                         secondaryButton: .cancel()
                     )
+                case .confirmAutoOn:
+                    return Alert(
+                        title: Text("Turn Automatic Pause On?"),
+                        message: Text("Trio will pause insulin automatically when minute readings are low and IOB is high (limits set in Trio)."),
+                        primaryButton: .default(Text("Turn On"), action: { sendAuto(enabled: true) }),
+                        secondaryButton: .cancel()
+                    )
+                case .confirmAutoOff:
+                    return Alert(
+                        title: Text("Turn Automatic Pause Off?"),
+                        message: Text("Trio will no longer pause insulin on its own. A pause that is already running continues until you resume insulin."),
+                        primaryButton: .destructive(Text("Turn Off"), action: { sendAuto(enabled: false) }),
+                        secondaryButton: .cancel()
+                    )
                 case .statusSuccess:
                     return Alert(
                         title: Text("Command Sent"),
@@ -137,6 +198,19 @@ struct InsulinPauseView: View {
         pushNotificationManager.sendCancelInsulinPausePushNotification { success, errorMessage in
             DispatchQueue.main.async {
                 handleResult(success: success, errorMessage: errorMessage, what: "resume insulin")
+            }
+        }
+    }
+
+    private func sendAuto(enabled: Bool) {
+        isLoading = true
+        pushNotificationManager.sendAutoInsulinPausePushNotification(enabled: enabled) { success, errorMessage in
+            DispatchQueue.main.async {
+                if success {
+                    autoLastSent = enabled ? "On" : "Off"
+                    autoLastSentDate = Date().timeIntervalSince1970
+                }
+                handleResult(success: success, errorMessage: errorMessage, what: "automatic insulin pause \(enabled ? "on" : "off")")
             }
         }
     }
