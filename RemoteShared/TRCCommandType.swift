@@ -12,6 +12,9 @@ enum TRCCommandType: String, Encodable {
     case cancelOverride = "cancel_override"
     case editMeal = "edit_meal"
     case deleteMeal = "delete_meal"
+    // Fork (libre-1min-display): needs the DIAforMary/Trio test branch
+    case insulinPause = "insulin_pause"
+    case cancelInsulinPause = "cancel_insulin_pause"
 
     /// One collapse id per command.
     var usesCommandIDAsCollapseID: Bool {
@@ -28,6 +31,8 @@ enum TRCCommandType: String, Encodable {
         case .cancelOverride: return "Cancel Override"
         case .editMeal: return "Edit Meal"
         case .deleteMeal: return "Delete Meal"
+        case .insulinPause: return "Insulin Pause"
+        case .cancelInsulinPause: return "Resume Insulin"
         }
     }
 }

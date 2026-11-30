@@ -133,6 +133,34 @@ class PushNotificationManager {
         ))
     }
 
+    /// Fork (libre-1min-display): suspends the pump for `minutes` (5 … 120);
+    /// only the DIAforMary/Trio test branch understands this command.
+    func sendInsulinPausePushNotification(minutes: Int, completion: @escaping (Bool, String?) -> Void) {
+        guard (5 ... 120).contains(minutes) else {
+            completion(false, "Duration must be 5 to 120 minutes.")
+            return
+        }
+        let payload = CommandPayload(
+            user: user,
+            commandType: .insulinPause,
+            timestamp: Date().timeIntervalSince1970,
+            duration: minutes,
+            returnNotification: ReturnNotificationInfo.loopFollow()
+        )
+        sendEncryptedCommand(payload: payload, completion: completion)
+    }
+
+    /// Fork (libre-1min-display): ends a running insulin pause.
+    func sendCancelInsulinPausePushNotification(completion: @escaping (Bool, String?) -> Void) {
+        let payload = CommandPayload(
+            user: user,
+            commandType: .cancelInsulinPause,
+            timestamp: Date().timeIntervalSince1970,
+            returnNotification: ReturnNotificationInfo.loopFollow()
+        )
+        sendEncryptedCommand(payload: payload, completion: completion)
+    }
+
     /// Trio confirms edit/delete through a return notification, so LoopFollow's own APNs credentials are required.
     func sendDeleteMealPushNotification(mealID: String, commandID: String, completion: @escaping (Bool, String?) -> Void) {
         guard let returnNotification = ReturnNotificationInfo.loopFollow() else {
