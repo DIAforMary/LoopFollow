@@ -150,7 +150,7 @@ class PushNotificationManager {
         sendEncryptedCommand(payload: payload, completion: completion)
     }
 
-    /// Fork (libre-1min-display): switches Trio's automatic insulin pause on or off.
+    /// Fork (libre-1min-display): switches Trio's automatic insulin suspend on or off.
     func sendAutoInsulinPausePushNotification(enabled: Bool, completion: @escaping (Bool, String?) -> Void) {
         let payload = CommandPayload(
             user: user,
@@ -162,7 +162,7 @@ class PushNotificationManager {
         sendEncryptedCommand(payload: payload, completion: completion)
     }
 
-    /// Fork (libre-1min-display): ends a running insulin pause.
+    /// Fork (libre-1min-display): ends a running insulin suspend.
     func sendCancelInsulinPausePushNotification(completion: @escaping (Bool, String?) -> Void) {
         let payload = CommandPayload(
             user: user,

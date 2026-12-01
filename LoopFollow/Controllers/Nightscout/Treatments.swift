@@ -137,6 +137,9 @@ extension MainViewController {
             }
         }
 
+        // Fork (libre-1min-display): red "Automatic insulin suspend" bar.
+        AutoInsulinSuspend.update(notes: note, tempBasals: tempBasal)
+
         if tempBasal.count > 0 {
             let suspensions = PumpSuspension.intervals(
                 notes: note.compactMap { entry in

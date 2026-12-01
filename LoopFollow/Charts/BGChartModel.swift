@@ -94,6 +94,9 @@ final class BGChartModel: ObservableObject {
         let pillText: String
         /// The Treatments list entry the pill links to.
         var detail: Treatment? = nil
+        /// Fork (libre-1min-display): own color (red automatic insulin suspend);
+        /// `nil` = the override color.
+        var tint: Color? = nil
         var id: String { "\(start.timeIntervalSince1970)-\(end.timeIntervalSince1970)" }
     }
 
@@ -580,6 +583,21 @@ final class BGChartModel: ObservableObject {
                 label: displayName,
                 pillText: "Override\n\(displayName)\n\(pillTimeString(for: Date(timeIntervalSince1970: $0.date)))",
                 detail: $0.detail
+            )
+        }
+        // Fork (libre-1min-display): red "Automatic insulin suspend" bands in a
+        // strip just below the override strip, always shown.
+        let suspendNow = Date()
+        overrides += Observable.shared.autoInsulinSuspends.value.map {
+            let end = $0.end ?? suspendNow
+            return BandRect(
+                start: $0.start,
+                end: max(end, $0.start.addingTimeInterval(60)),
+                yBottom: maxBG - 47,
+                yTop: maxBG - 27,
+                label: "Automatic insulin suspend",
+                pillText: "Automatic insulin suspend\n\($0.reason)\n\(pillTimeString(for: $0.start))",
+                tint: .red
             )
         }
         tempTargets = (showOtherTreatments ? vc.tempTargetGraphData : []).map {

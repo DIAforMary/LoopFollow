@@ -32,9 +32,9 @@ enum TRCCommandType: String, Encodable {
         case .cancelOverride: return "Cancel Override"
         case .editMeal: return "Edit Meal"
         case .deleteMeal: return "Delete Meal"
-        case .insulinPause: return "Insulin Pause"
+        case .insulinPause: return "Insulin Suspend"
         case .cancelInsulinPause: return "Resume Insulin"
-        case .setAutoInsulinPause: return "Automatic Insulin Pause"
+        case .setAutoInsulinPause: return "Automatic Insulin Suspend"
         }
     }
 }

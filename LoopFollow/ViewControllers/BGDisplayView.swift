@@ -20,6 +20,7 @@ struct BGDisplayView: View {
     @ObservedObject var retro = RetroSelection.shared
     /// Fork feature (DIAforMary/LoopFollow, branch libre-1min-display).
     @ObservedObject var minuteReadingDisplay = Observable.shared.minuteReadingDisplay
+    @ObservedObject var autoInsulinSuspend = Observable.shared.autoInsulinSuspendActive
 
     var onRefresh: (() -> Void)?
 
@@ -35,6 +36,12 @@ struct BGDisplayView: View {
             VStack(spacing: 0) {
                 Text(serverText.value)
                     .font(.system(size: 13))
+
+                // Fork (libre-1min-display): red bar while Trio's automatic
+                // insulin suspend runs.
+                if snapshot == nil, let suspend = autoInsulinSuspend.value {
+                    autoInsulinSuspendBar(suspend)
+                }
 
                 if let minute {
                     minuteReadingHeader(minute, isStale: isStale)
@@ -189,6 +196,28 @@ struct BGDisplayView: View {
                 .monospacedDigit()
         }
         .padding(.bottom, 4)
+    }
+
+    /// Red "Automatic insulin suspend" bar (until glucose is back at 70 mg/dL).
+    private func autoInsulinSuspendBar(_ suspend: AutoInsulinSuspend.Interval) -> some View {
+        HStack(spacing: 6) {
+            Image(systemName: "pause.circle.fill")
+            Text("Automatic insulin suspend")
+                .fontWeight(.bold)
+            Text("since \(suspend.start.formatted(date: .omitted, time: .shortened))")
+                .opacity(0.85)
+        }
+        .font(.system(size: 15))
+        .foregroundColor(.white)
+        .lineLimit(1)
+        .minimumScaleFactor(0.6)
+        .padding(.vertical, 5)
+        .padding(.horizontal, 12)
+        .frame(maxWidth: .infinity)
+        .background(RoundedRectangle(cornerRadius: 8).fill(Color.red))
+        .padding(.horizontal, 8)
+        .padding(.vertical, 4)
+        .accessibilityElement(children: .combine)
     }
 
     /// One line like "#3 (+2) →" or "5-min 112 (+6) ↗".

@@ -47,6 +47,10 @@ class Observable {
 
     /// Fork feature (libre-1min-display), see `MinuteReadingDisplay`.
     var minuteReadingDisplay = ObservableValue<MinuteReadingDisplay?>(default: nil)
+    /// Fork feature (libre-1min-display): automatic insulin suspends of the
+    /// DIAforMary/Trio test branch (red bar), see `AutoInsulinSuspend`.
+    var autoInsulinSuspends = ObservableValue<[AutoInsulinSuspend.Interval]>(default: [])
+    var autoInsulinSuspendActive = ObservableValue<AutoInsulinSuspend.Interval?>(default: nil)
 
     var tempTarget = ObservableValue<HKQuantity?>(default: nil)
     var override = ObservableValue<String?>(default: nil)
