@@ -3,9 +3,10 @@
 
 import SwiftUI
 
-/// Fork feature (branch `libre-1min-display`): remote insulin pause.
+/// Fork feature (branch `libre-1min-display`): remote insulin suspend.
 ///
-/// Sends `insulin_pause` (15 … 120 min) or `cancel_insulin_pause` to Trio.
+/// Sends `insulin_pause` (15 … 120 min), `cancel_insulin_pause` or
+/// `set_auto_insulin_pause` to Trio (command names kept for compatibility).
 /// Only the DIAforMary/Trio test branch understands these commands: it
 /// suspends the pump and resumes it automatically when the time is up.
 /// Original Trio rejects them, so nothing happens there.
@@ -45,7 +46,7 @@ struct InsulinPauseView: View {
                 } else {
                     Form {
                         Section(
-                            header: Text("Pause Insulin"),
+                            header: Text("Insulin Suspend"),
                             footer: Text("Trio suspends the pump: no basal, no SMB, no bolus. It resumes automatically after the chosen time (max. 2 h). Needs the DIAforMary/Trio test build; original Trio ignores this command.")
                         ) {
                             Picker("Duration", selection: $minutes) {
@@ -58,7 +59,7 @@ struct InsulinPauseView: View {
                                 showAlert = true
                             } label: {
                                 HStack {
-                                    Text("Pause Insulin")
+                                    Text("Insulin Suspend")
                                     Spacer()
                                     Image(systemName: "pause.circle")
                                         .font(.title)
@@ -69,15 +70,15 @@ struct InsulinPauseView: View {
                         }
 
                         Section(
-                            header: Text("Automatic Insulin Pause"),
-                            footer: Text("When switched on in Trio, Trio pauses insulin for 30 min if two minute readings in a row are below 80 mg/dL and IOB is at least 1 U (limits set in Trio). Switch it off here if you don't want it. A running pause is ended with \"Resume Insulin Now\".")
+                            header: Text("Automatic Insulin Suspend"),
+                            footer: Text("When switched on in Trio, Trio suspends insulin if two minute readings in a row are below 80 mg/dL and IOB is at least 1 U (limits set in Trio). There is no fixed time: insulin resumes as soon as glucose is back at 70 mg/dL or more. While it runs, a red \"Automatic insulin suspend\" bar is shown on the main screen. Switch it off here if you don't want it. A running suspend is ended with \"Resume Insulin Now\".")
                         ) {
                             Button {
                                 alertType = .confirmAutoOff
                                 showAlert = true
                             } label: {
                                 HStack {
-                                    Text("Turn Automatic Pause Off")
+                                    Text("Turn Automatic Suspend Off")
                                     Spacer()
                                     Image(systemName: "bolt.slash")
                                         .font(.title2)
@@ -90,7 +91,7 @@ struct InsulinPauseView: View {
                                 showAlert = true
                             } label: {
                                 HStack {
-                                    Text("Turn Automatic Pause On")
+                                    Text("Turn Automatic Suspend On")
                                     Spacer()
                                     Image(systemName: "bolt")
                                         .font(.title2)
@@ -130,35 +131,35 @@ struct InsulinPauseView: View {
                     }
                 }
             }
-            .navigationTitle("Insulin Pause")
+            .navigationTitle("Insulin Suspend")
             .navigationBarTitleDisplayMode(.inline)
             .alert(isPresented: $showAlert) {
                 switch alertType {
                 case .confirmPause:
                     return Alert(
-                        title: Text("Pause Insulin?"),
+                        title: Text("Insulin Suspend?"),
                         message: Text("Trio stops all insulin delivery for \(minutes) minutes, then resumes it automatically."),
-                        primaryButton: .destructive(Text("Pause Insulin"), action: sendPause),
+                        primaryButton: .destructive(Text("Insulin Suspend"), action: sendPause),
                         secondaryButton: .cancel()
                     )
                 case .confirmResume:
                     return Alert(
                         title: Text("Resume Insulin?"),
-                        message: Text("Trio ends the insulin pause and resumes the pump now."),
+                        message: Text("Trio ends the insulin suspend and resumes the pump now."),
                         primaryButton: .default(Text("Resume"), action: sendResume),
                         secondaryButton: .cancel()
                     )
                 case .confirmAutoOn:
                     return Alert(
-                        title: Text("Turn Automatic Pause On?"),
-                        message: Text("Trio will pause insulin automatically when minute readings are low and IOB is high (limits set in Trio)."),
+                        title: Text("Turn Automatic Suspend On?"),
+                        message: Text("Trio will suspend insulin automatically when minute readings are low and IOB is high (limits set in Trio), until glucose is back at 70 mg/dL."),
                         primaryButton: .default(Text("Turn On"), action: { sendAuto(enabled: true) }),
                         secondaryButton: .cancel()
                     )
                 case .confirmAutoOff:
                     return Alert(
-                        title: Text("Turn Automatic Pause Off?"),
-                        message: Text("Trio will no longer pause insulin on its own. A pause that is already running continues until you resume insulin."),
+                        title: Text("Turn Automatic Suspend Off?"),
+                        message: Text("Trio will no longer suspend insulin on its own. A suspend that is already running continues until glucose is back at 70 mg/dL or you resume insulin."),
                         primaryButton: .destructive(Text("Turn Off"), action: { sendAuto(enabled: false) }),
                         secondaryButton: .cancel()
                     )
@@ -188,7 +189,7 @@ struct InsulinPauseView: View {
         let minutes = minutes
         pushNotificationManager.sendInsulinPausePushNotification(minutes: minutes) { success, errorMessage in
             DispatchQueue.main.async {
-                handleResult(success: success, errorMessage: errorMessage, what: "insulin pause (\(minutes) min)")
+                handleResult(success: success, errorMessage: errorMessage, what: "insulin suspend (\(minutes) min)")
             }
         }
     }
@@ -210,7 +211,7 @@ struct InsulinPauseView: View {
                     autoLastSent = enabled ? "On" : "Off"
                     autoLastSentDate = Date().timeIntervalSince1970
                 }
-                handleResult(success: success, errorMessage: errorMessage, what: "automatic insulin pause \(enabled ? "on" : "off")")
+                handleResult(success: success, errorMessage: errorMessage, what: "automatic insulin suspend \(enabled ? "on" : "off")")
             }
         }
     }
