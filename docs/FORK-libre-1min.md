@@ -79,28 +79,52 @@ faster fetch interval (about every minute) while minute readings arrive.
 - Same App ID as your normal LoopFollow; switch between builds in TestFlight
   (turn off Automatic Updates while testing).
 
-## Remote insulin pause
+## Insulin suspend (remote) and automatic insulin suspend
 
-Needs the DIAforMary/Trio test branch (30 Nov 2026 or newer).
+(Called "insulin pause" until 1 Dec 2026; command names unchanged.)
+Needs the DIAforMary/Trio test branch (1 Dec 2026 or newer).
 
-- **Remote → Insulin Pause**: choose 15/30/45/60/90/120 min → "Pause Insulin" → confirm,
-  or "Resume Insulin Now".
+- **Remote → Insulin Suspend**: choose 15/30/45/60/90/120 min → "Insulin Suspend" →
+  confirm, or "Resume Insulin Now".
 - Sends `insulin_pause` (with `duration`) or `cancel_insulin_pause` through the existing
   encrypted Trio remote channel (same shared secret and APNs setup as bolus, meal,
-  overrides). Trio confirms with a return notification ("Insulin paused until 21:40").
+  overrides). Trio confirms with a return notification ("Insulin suspended until 21:40").
 - Trio suspends the pump and resumes it automatically when the time is up (max. 2 h).
   The suspend shows as basal 0 in LoopFollow's graph and as a Nightscout note.
 - Original Trio rejects these commands, nothing happens there.
-- **Automatic insulin pause** (Trio test branch, off by default): Trio pauses insulin for
-  30 min when two minute readings in a row are below 80 mg/dL and IOB ≥ 1 U (limits set in
-  Trio). On the Insulin Pause screen: **"Turn Automatic Pause Off" / "On"** sends
-  `set_auto_insulin_pause` (`enabled` true/false); Trio confirms the new state. The screen
-  shows what this phone last sent. A running pause is ended with "Resume Insulin Now".
+- **Automatic insulin suspend** (Trio test branch, off by default): Trio suspends insulin
+  when two minute readings in a row are below 80 mg/dL and IOB ≥ 1 U (limits set in Trio),
+  **until glucose is back at ≥ 70 mg/dL** (no fixed time; after 30 min without readings
+  Trio resumes). On the Insulin Suspend screen: **"Turn Automatic Suspend Off" / "On"**
+  sends `set_auto_insulin_pause` (`enabled` true/false); Trio confirms the new state. The
+  screen shows what this phone last sent. A running suspend is ended with "Resume Insulin
+  Now".
+
+### Red "Automatic insulin suspend" bar
+
+While Trio's automatic insulin suspend runs, LoopFollow shows
+
+- a **red bar "Automatic insulin suspend · since 14:05"** at the top of the main screen
+  (above the glucose value; hidden while scrubbing the chart), and
+- a **red band labelled "Automatic insulin suspend"** in the chart, just below the
+  override strip (shown regardless of the "other treatments" setting); tapping it shows
+  the reason (e.g. "76 mg/dL, IOB 1.4 U").
+
+Source: Trio's Nightscout notes `Automatic insulin suspend started: …` and
+`Automatic insulin suspend ended: …`. If the end note is missing, the suspend also counts
+as ended at Trio's next `PumpResume` note, the next temp basal (Trio sets none while the
+pump is suspended) or after 12 h. The bar appears or disappears with the next treatments
+download (usually within a few minutes).
 
 Files: `LoopFollow/Remote/TRC/InsulinPauseView.swift` (new),
-`LoopFollow/Remote/TRC/PushNotificationManager.swift` (2 send functions),
+`LoopFollow/Remote/TRC/PushNotificationManager.swift` (3 send functions),
 `LoopFollow/Remote/TRC/TrioRemoteControlView.swift` (1 button),
-`RemoteShared/TRCCommandType.swift` (2 command types).
+`RemoteShared/TRCCommandType.swift` (3 command types),
+`LoopFollow/Controllers/Nightscout/Treatments/AutoInsulinSuspend.swift` (new: reads the
+notes), `LoopFollow/Controllers/Nightscout/Treatments.swift` (1 call),
+`LoopFollow/Storage/Observable.swift` (2 observables),
+`LoopFollow/ViewControllers/BGDisplayView.swift` (red bar),
+`LoopFollow/Charts/BGChartModel.swift`, `BGChartView.swift` (red band, own band color).
 
 ## Change history
 
@@ -110,6 +134,7 @@ Files: `LoopFollow/Remote/TRC/InsulinPauseView.swift` (new),
 | 12 Nov 2026 | `b80650e` | Minute reading big, deviations with arrows, countdowns, fetch about every minute |
 | 12 Nov 2026 | `addcc3c` | "Xth reading" and "next in X s" on two separate lines |
 | 12 Nov 2026 | `4be6c07` | Display in Trio bubble style (`#3 (+2) →`, `5-min 112 (+6) ↗`), split below the thin line kept, arrows kept |
+| 1 Dec 2026 | `cc7845a` | Renamed to "insulin suspend"; red "Automatic insulin suspend" bar on the main screen and red band in the chart |
 | 30 Nov 2026 | `fc34d04` | Switch Trio's automatic insulin pause on/off |
 | 30 Nov 2026 | `0174f5e` | Remote insulin pause (Insulin Pause screen, 2 command types) |
 | 12 Nov 2026 | `3fc7e5c` | Consistent arrows: all trend directions incl. TripleUp/TripleDown, diagonals forced to text style, no "-" when the trend is unknown |
