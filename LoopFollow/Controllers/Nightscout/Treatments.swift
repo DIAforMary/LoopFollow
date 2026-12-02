@@ -140,17 +140,19 @@ extension MainViewController {
         // Fork (libre-1min-display): red "Automatic insulin suspend" bar.
         AutoInsulinSuspend.update(notes: note, tempBasals: tempBasal)
 
+        let parsedNotes: [(date: Date, note: String)] = note.compactMap { entry in
+            guard let date = NightscoutUtils.treatmentDate(from: entry), let text = entry["notes"] as? String else { return nil }
+            return (date, text)
+        }
         let suspensions = PumpSuspension.intervals(
-            notes: note.compactMap { entry in
-                guard let date = NightscoutUtils.treatmentDate(from: entry), let text = entry["notes"] as? String else { return nil }
-                return (date, text)
-            },
+            notes: parsedNotes,
             tempBasalStarts: tempBasal.compactMap { NightscoutUtils.treatmentDate(from: $0) }
         )
-        // Fork (libre-1min-display): green frame on the "Insulin Suspend" remote button.
-        let suspendedNow = PumpSuspension.isSuspended(suspensions, now: Date())
-        if Observable.shared.pumpSuspendedActive.value != suspendedNow {
-            Observable.shared.pumpSuspendedActive.value = suspendedNow
+        // Fork (libre-1min-display): red "Manual insulin suspend" bar and green
+        // frame on the "Insulin Suspend" remote button.
+        let manual = ManualInsulinSuspend.active(notes: parsedNotes, pumpSuspensions: suspensions, now: Date())
+        if Observable.shared.manualInsulinSuspendActive.value != manual {
+            Observable.shared.manualInsulinSuspendActive.value = manual
         }
 
         if tempBasal.count > 0 {

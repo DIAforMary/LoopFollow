@@ -21,6 +21,7 @@ struct BGDisplayView: View {
     /// Fork feature (DIAforMary/LoopFollow, branch libre-1min-display).
     @ObservedObject var minuteReadingDisplay = Observable.shared.minuteReadingDisplay
     @ObservedObject var autoInsulinSuspend = Observable.shared.autoInsulinSuspendActive
+    @ObservedObject var manualInsulinSuspend = Observable.shared.manualInsulinSuspendActive
 
     var onRefresh: (() -> Void)?
 
@@ -37,10 +38,14 @@ struct BGDisplayView: View {
                 Text(serverText.value)
                     .font(.system(size: 13))
 
-                // Fork (libre-1min-display): red bar while Trio's automatic
-                // insulin suspend runs.
-                if snapshot == nil, let suspend = autoInsulinSuspend.value {
-                    autoInsulinSuspendBar(suspend)
+                // Fork (libre-1min-display): red bar while an insulin suspend
+                // runs (automatic first, else manual / pump suspend).
+                if snapshot == nil {
+                    if let suspend = autoInsulinSuspend.value {
+                        insulinSuspendBar(title: "Automatic insulin suspend", start: suspend.start, end: nil)
+                    } else if let suspend = manualInsulinSuspend.value {
+                        insulinSuspendBar(title: "Manual insulin suspend", start: suspend.start, end: suspend.end)
+                    }
                 }
 
                 if let minute {
@@ -198,14 +203,19 @@ struct BGDisplayView: View {
         .padding(.bottom, 4)
     }
 
-    /// Red "Automatic insulin suspend" bar (until glucose is back at 70 mg/dL).
-    private func autoInsulinSuspendBar(_ suspend: AutoInsulinSuspend.Interval) -> some View {
+    /// Red insulin suspend bar: "Automatic insulin suspend" (until glucose is
+    /// back at the limit) or "Manual insulin suspend" (until its end time).
+    private func insulinSuspendBar(title: String, start: Date, end: Date?) -> some View {
         HStack(spacing: 6) {
             Image(systemName: "pause.circle.fill")
-            Text("Automatic insulin suspend")
+            Text(title)
                 .fontWeight(.bold)
-            Text("since \(suspend.start.formatted(date: .omitted, time: .shortened))")
+            Text("since \(start.formatted(date: .omitted, time: .shortened))")
                 .opacity(0.85)
+            if let end {
+                Text("until \(end.formatted(date: .omitted, time: .shortened))")
+                    .opacity(0.85)
+            }
         }
         .font(.system(size: 15))
         .foregroundColor(.white)

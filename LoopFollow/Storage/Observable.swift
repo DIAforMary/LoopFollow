@@ -51,9 +51,9 @@ class Observable {
     /// DIAforMary/Trio test branch (red bar), see `AutoInsulinSuspend`.
     var autoInsulinSuspends = ObservableValue<[AutoInsulinSuspend.Interval]>(default: [])
     var autoInsulinSuspendActive = ObservableValue<AutoInsulinSuspend.Interval?>(default: nil)
-    /// Fork: the pump is suspended right now (Trio `PumpSuspend` note without a
-    /// later resume), e.g. by a manual or automatic insulin suspend.
-    var pumpSuspendedActive = ObservableValue<Bool>(default: false)
+    /// Fork: a manual (timed) insulin suspend or a pump suspend is running right
+    /// now, see `ManualInsulinSuspend` (red bar, green frame on the remote button).
+    var manualInsulinSuspendActive = ObservableValue<ManualInsulinSuspend.Interval?>(default: nil)
 
     var tempTarget = ObservableValue<HKQuantity?>(default: nil)
     var override = ObservableValue<String?>(default: nil)
