@@ -24,7 +24,7 @@ enum AutoInsulinSuspend {
         let start: Date
         /// `nil` while it is still running.
         let end: Date?
-        /// e.g. "76 mg/dL, IOB 1.4 U – until glucose ≥ 70 mg/dL"
+        /// e.g. "76 mg/dL, IOB 1.4 U – until glucose ≥ 80 mg/dL"
         let reason: String
     }
 

@@ -71,7 +71,7 @@ struct InsulinPauseView: View {
 
                         Section(
                             header: Text("Automatic Insulin Suspend"),
-                            footer: Text("When switched on in Trio, Trio suspends insulin if two minute readings in a row are below 80 mg/dL and IOB is at least 1 U (limits set in Trio). There is no fixed time: insulin resumes as soon as glucose is back at 70 mg/dL or more. While it runs, a red \"Automatic insulin suspend\" bar is shown on the main screen. Switch it off here if you don't want it. A running suspend is ended with \"Resume Insulin Now\".")
+                            footer: Text("When switched on in Trio, Trio suspends insulin if two minute readings in a row are at or below 80 mg/dL and IOB is at least 1 U (limits set in Trio). There is no fixed time: insulin resumes at the first reading at or above the same limit (80 mg/dL). While it runs, a red \"Automatic insulin suspend\" bar is shown on the main screen. Switch it off here if you don't want it. A running suspend is ended with \"Resume Insulin Now\".")
                         ) {
                             Button {
                                 alertType = .confirmAutoOff
@@ -152,14 +152,14 @@ struct InsulinPauseView: View {
                 case .confirmAutoOn:
                     return Alert(
                         title: Text("Turn Automatic Suspend On?"),
-                        message: Text("Trio will suspend insulin automatically when minute readings are low and IOB is high (limits set in Trio), until glucose is back at 70 mg/dL."),
+                        message: Text("Trio will suspend insulin automatically when minute readings are low and IOB is high (limits set in Trio), until the first reading at or above the limit."),
                         primaryButton: .default(Text("Turn On"), action: { sendAuto(enabled: true) }),
                         secondaryButton: .cancel()
                     )
                 case .confirmAutoOff:
                     return Alert(
                         title: Text("Turn Automatic Suspend Off?"),
-                        message: Text("Trio will no longer suspend insulin on its own. A suspend that is already running continues until glucose is back at 70 mg/dL or you resume insulin."),
+                        message: Text("Trio will no longer suspend insulin on its own. A suspend that is already running continues until the first reading at or above the limit or until you resume insulin."),
                         primaryButton: .destructive(Text("Turn Off"), action: { sendAuto(enabled: false) }),
                         secondaryButton: .cancel()
                     )
