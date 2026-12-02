@@ -71,7 +71,7 @@ struct InsulinPauseView: View {
 
                         Section(
                             header: Text("Automatic Insulin Suspend"),
-                            footer: Text("When switched on in Trio, Trio suspends insulin if two minute readings in a row are at or below 80 mg/dL and IOB is at least 1 U (limits set in Trio). There is no fixed time: insulin resumes at the first reading at or above the same limit (80 mg/dL). While it runs, a red \"Automatic insulin suspend\" bar is shown on the main screen. Switch it off here if you don't want it. A running suspend is ended with \"Resume Insulin Now\".")
+                            footer: Text("When switched on in Trio, Trio suspends insulin if two minute readings in a row are at or below 80 mg/dL (limit and an optional IOB minimum set in Trio). There is no fixed time: insulin resumes at the first reading at or above the same limit (80 mg/dL). While it runs, a red \"Automatic insulin suspend\" bar is shown on the main screen. Switch it off here if you don't want it. A running suspend is ended with \"Resume Insulin Now\".")
                         ) {
                             Button {
                                 alertType = .confirmAutoOff
@@ -152,7 +152,7 @@ struct InsulinPauseView: View {
                 case .confirmAutoOn:
                     return Alert(
                         title: Text("Turn Automatic Suspend On?"),
-                        message: Text("Trio will suspend insulin automatically when minute readings are low and IOB is high (limits set in Trio), until the first reading at or above the limit."),
+                        message: Text("Trio will suspend insulin automatically when two minute readings in a row are low (limits set in Trio), until the first reading at or above the limit."),
                         primaryButton: .default(Text("Turn On"), action: { sendAuto(enabled: true) }),
                         secondaryButton: .cancel()
                     )
