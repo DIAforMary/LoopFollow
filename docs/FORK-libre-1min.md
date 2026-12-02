@@ -87,9 +87,8 @@ Needs the DIAforMary/Trio test branch (1 Dec 2026 or newer).
 - **Remote → Insulin Suspend**: choose 15/30/45/60/90/120 min → "Insulin Suspend" →
   confirm, or "Resume Insulin Now".
 - The **"Insulin Suspend" button** in the Remote menu gets the **green frame** (like
-  Overrides / Temp Target) while an insulin suspend runs, manual or automatic: the pump is
-  suspended according to Trio's `PumpSuspend` / `PumpResume` notes, or the automatic
-  suspend is active.
+  Overrides / Temp Target) while an insulin suspend runs, manual or automatic (same
+  detection as the red bar below).
 - Sends `insulin_pause` (with `duration`) or `cancel_insulin_pause` through the existing
   encrypted Trio remote channel (same shared secret and APNs setup as bolus, meal,
   overrides). Trio confirms with a return notification ("Insulin suspended until 21:40").
@@ -104,9 +103,17 @@ Needs the DIAforMary/Trio test branch (1 Dec 2026 or newer).
   screen shows what this phone last sent. A running suspend is ended with "Resume Insulin
   Now".
 
-### Red "Automatic insulin suspend" bar
+### Red insulin suspend bar
 
-While Trio's automatic insulin suspend runs, LoopFollow shows
+While a **manual** insulin suspend runs (started in Trio or from LoopFollow, or the pump
+suspended in its own menu), LoopFollow shows a **red bar "Manual insulin suspend · since
+14:05 · until 14:35"** at the top of the main screen. Source: Trio's notes `Insulin suspend
+started (…): 30 min, until …` and `Insulin suspend changed (…): 45 min, until …` (end =
+note time + minutes), ended by `Insulin suspend ended …`, a `PumpResume` note, or 2 min after
+the end time; and the pump's `PumpSuspend` note without a later resume (then without "until").
+See `ManualInsulinSuspend.swift`.
+
+While Trio's automatic insulin suspend runs, LoopFollow shows instead
 
 - a **red bar "Automatic insulin suspend · since 14:05"** at the top of the main screen
   (above the glucose value; hidden while scrubbing the chart), and
@@ -124,8 +131,8 @@ Files: `LoopFollow/Remote/TRC/InsulinPauseView.swift` (new),
 `LoopFollow/Remote/TRC/PushNotificationManager.swift` (3 send functions),
 `LoopFollow/Remote/TRC/TrioRemoteControlView.swift` (1 button),
 `RemoteShared/TRCCommandType.swift` (3 command types),
-`LoopFollow/Controllers/Nightscout/Treatments/AutoInsulinSuspend.swift` (new: reads the
-notes), `LoopFollow/Controllers/Nightscout/Treatments.swift` (1 call),
+`LoopFollow/Controllers/Nightscout/Treatments/AutoInsulinSuspend.swift` and
+`ManualInsulinSuspend.swift` (new: read the notes), `LoopFollow/Controllers/Nightscout/Treatments.swift` (1 call),
 `LoopFollow/Storage/Observable.swift` (2 observables),
 `LoopFollow/ViewControllers/BGDisplayView.swift` (red bar),
 `LoopFollow/Charts/BGChartModel.swift`, `BGChartView.swift` (red band, own band color).
@@ -139,7 +146,7 @@ notes), `LoopFollow/Controllers/Nightscout/Treatments.swift` (1 call),
 | 12 Nov 2026 | `addcc3c` | "Xth reading" and "next in X s" on two separate lines |
 | 12 Nov 2026 | `4be6c07` | Display in Trio bubble style (`#3 (+2) →`, `5-min 112 (+6) ↗`), split below the thin line kept, arrows kept |
 | 1 Dec 2026 | `cc7845a` | Renamed to "insulin suspend"; red "Automatic insulin suspend" bar on the main screen and red band in the chart (TestFlight 8.0.0 (38)) |
-| 2 Dec 2026 | – | Texts: automatic suspend starts at ≤ 80 mg/dL and ends at the first reading ≥ 80 mg/dL (Trio rule change); Trio's settings moved to Settings → Algorithm → Insulin Suspend; green frame on the "Insulin Suspend" remote button while a suspend runs |
+| 2 Dec 2026 | – | Texts: automatic suspend starts at ≤ 80 mg/dL and ends at the first reading ≥ 80 mg/dL (Trio rule change); Trio's settings moved to Settings → Algorithm → Insulin Suspend; green frame on the "Insulin Suspend" remote button while a suspend runs; red bar also for a manual suspend ("Manual insulin suspend · since … · until …") |
 | 30 Nov 2026 | `fc34d04` | Switch Trio's automatic insulin pause on/off |
 | 30 Nov 2026 | `0174f5e` | Remote insulin pause (Insulin Pause screen, 2 command types) |
 | 12 Nov 2026 | `3fc7e5c` | Consistent arrows: all trend directions incl. TripleUp/TripleDown, diagonals forced to text style, no "-" when the trend is unknown |
