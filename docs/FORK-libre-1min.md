@@ -86,6 +86,10 @@ Needs the DIAforMary/Trio test branch (1 Dec 2026 or newer).
 
 - **Remote → Insulin Suspend**: choose 15/30/45/60/90/120 min → "Insulin Suspend" →
   confirm, or "Resume Insulin Now".
+- The **"Insulin Suspend" button** in the Remote menu gets the **green frame** (like
+  Overrides / Temp Target) while an insulin suspend runs, manual or automatic: the pump is
+  suspended according to Trio's `PumpSuspend` / `PumpResume` notes, or the automatic
+  suspend is active.
 - Sends `insulin_pause` (with `duration`) or `cancel_insulin_pause` through the existing
   encrypted Trio remote channel (same shared secret and APNs setup as bolus, meal,
   overrides). Trio confirms with a return notification ("Insulin suspended until 21:40").
@@ -135,7 +139,7 @@ notes), `LoopFollow/Controllers/Nightscout/Treatments.swift` (1 call),
 | 12 Nov 2026 | `addcc3c` | "Xth reading" and "next in X s" on two separate lines |
 | 12 Nov 2026 | `4be6c07` | Display in Trio bubble style (`#3 (+2) →`, `5-min 112 (+6) ↗`), split below the thin line kept, arrows kept |
 | 1 Dec 2026 | `cc7845a` | Renamed to "insulin suspend"; red "Automatic insulin suspend" bar on the main screen and red band in the chart (TestFlight 8.0.0 (38)) |
-| 2 Dec 2026 | – | Texts: automatic suspend starts at ≤ 80 mg/dL and ends at the first reading ≥ 80 mg/dL (Trio rule change); Trio's settings moved to Settings → Algorithm → Insulin Suspend |
+| 2 Dec 2026 | – | Texts: automatic suspend starts at ≤ 80 mg/dL and ends at the first reading ≥ 80 mg/dL (Trio rule change); Trio's settings moved to Settings → Algorithm → Insulin Suspend; green frame on the "Insulin Suspend" remote button while a suspend runs |
 | 30 Nov 2026 | `fc34d04` | Switch Trio's automatic insulin pause on/off |
 | 30 Nov 2026 | `0174f5e` | Remote insulin pause (Insulin Pause screen, 2 command types) |
 | 12 Nov 2026 | `3fc7e5c` | Consistent arrows: all trend directions incl. TripleUp/TripleDown, diagonals forced to text style, no "-" when the trend is unknown |

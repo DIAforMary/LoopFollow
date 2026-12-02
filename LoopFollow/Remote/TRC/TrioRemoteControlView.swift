@@ -7,6 +7,8 @@ struct TrioRemoteControlView: View {
     @ObservedObject var viewModel: TrioRemoteControlViewModel
     @ObservedObject private var activeOverrideNote = Observable.shared.override
     @ObservedObject private var activeTempTarget = Observable.shared.tempTarget
+    @ObservedObject private var pumpSuspended = Observable.shared.pumpSuspendedActive // Fork
+    @ObservedObject private var autoSuspend = Observable.shared.autoInsulinSuspendActive // Fork
     @Environment(\.presentationMode) var presentationMode
 
     var body: some View {
@@ -23,7 +25,7 @@ struct TrioRemoteControlView: View {
                     CommandButtonView(command: "Temp Target", iconName: "scope", destination: TempTargetView(), isActive: activeTempTarget.value != nil)
                     CommandButtonView(command: "Overrides", iconName: "slider.horizontal.3", destination: OverrideView(), isActive: activeOverrideNote.value != nil)
                     // Fork (libre-1min-display)
-                    CommandButtonView(command: "Insulin Suspend", iconName: "pause.circle", destination: InsulinPauseView())
+                    CommandButtonView(command: "Insulin Suspend", iconName: "pause.circle", destination: InsulinPauseView(), isActive: pumpSuspended.value || autoSuspend.value != nil)
                 }
                 .padding(.horizontal)
 

@@ -46,6 +46,12 @@ enum PumpSuspension {
         return result
     }
 
+    /// Fork (libre-1min-display): `true` while a suspend is still ongoing (no resume
+    /// and no later temp basal yet).
+    static func isSuspended(_ intervals: [DateInterval], now: Date) -> Bool {
+        intervals.contains { $0.start <= now.addingTimeInterval(60) && $0.end > now }
+    }
+
     /// The basal steps with the rate set to 0 inside the intervals. Each point's rate holds until
     /// the next point, as the chart draws them.
     static func applying(_ intervals: [DateInterval], to basal: [MainViewController.basalGraphStruct]) -> [MainViewController.basalGraphStruct] {
