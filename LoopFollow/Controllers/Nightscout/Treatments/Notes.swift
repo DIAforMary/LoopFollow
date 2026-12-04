@@ -21,6 +21,10 @@ extension MainViewController {
                       dateTimeStamp < (dateTimeUtils.getNowTimeIntervalUTC() + (60 * 60))
                 else { continue }
 
+                // Fork (libre-1min-display): Trio's old "Automatic insulin suspend
+                // paused: manual bolus …" notes are not shown as dots.
+                if thisNote.hasPrefix("Automatic insulin suspend paused") { continue }
+
                 if let state = CGMSensorState(note: thisNote, date: parsedDate) {
                     cgmSensorStates.append(state)
                     continue

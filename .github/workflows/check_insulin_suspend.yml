@@ -1,0 +1,69 @@
+name: zz Check insulin suspend (compile + tests)
+# Fork-only workflow (DIAforMary/LoopFollow, branch libre-1min-display).
+# Compiles LoopFollow for the iOS Simulator and runs the insulin suspend unit
+# tests. Needs no Apple credentials and uploads nothing to TestFlight.
+
+on:
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    name: Compile and test
+    runs-on: xcode-27
+    timeout-minutes: 120
+
+    steps:
+      - name: Select Xcode version
+        run: sudo xcode-select --switch /Applications/Xcode_27.0.app/Contents/Developer
+
+      - name: Checkout code
+        uses: actions/checkout@v5
+        with:
+          fetch-depth: 1
+          submodules: recursive
+
+      - name: Pick a simulator
+        run: |
+          id=$(xcrun simctl list devices available -j | python3 -c 'import json,sys; d=json.load(sys.stdin)["devices"]; print(next(x["udid"] for k,v in d.items() if "iOS" in k for x in v if x["name"].startswith("iPhone")))')
+          echo "DESTINATION=id=$id" >> "$GITHUB_ENV"
+          echo "Simulator: $id"
+
+      - name: Build for testing
+        run: |
+          set -o pipefail
+          xcodebuild build-for-testing \
+            -workspace LoopFollow.xcworkspace \
+            -scheme LoopFollow \
+            -destination "$DESTINATION" \
+            -skipPackagePluginValidation \
+            -skipMacroValidation \
+            -quiet \
+            COMPILER_INDEX_STORE_ENABLE=NO \
+            CODE_SIGNING_ALLOWED=NO \
+            2>&1 | tee xcodebuild-build.log
+
+      - name: Run insulin suspend tests
+        run: |
+          set -o pipefail
+          xcodebuild test-without-building \
+            -workspace LoopFollow.xcworkspace \
+            -scheme LoopFollow \
+            -destination "$DESTINATION" \
+            -parallel-testing-enabled NO \
+            -only-testing:Tests/ManualInsulinSuspendTests \
+            -only-testing:Tests/PumpSuspensionTests \
+            2>&1 | tee xcodebuild-test.log
+
+      - name: Show errors
+        if: failure()
+        run: |
+          for f in xcodebuild-build.log xcodebuild-test.log; do
+            [ -f "$f" ] || continue
+            echo "::group::$f"
+            grep -nE "error:|failed|Failing tests|✘|Issue recorded|BUILD FAILED" "$f" | tail -n 120 || true
+            echo "::endgroup::"
+          done

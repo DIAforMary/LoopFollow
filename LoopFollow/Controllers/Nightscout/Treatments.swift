@@ -154,6 +154,15 @@ extension MainViewController {
         if Observable.shared.manualInsulinSuspendActive.value != manual {
             Observable.shared.manualInsulinSuspendActive.value = manual
         }
+        let manualBands = ManualInsulinSuspend.bands(
+            notes: parsedNotes,
+            pumpSuspensions: suspensions,
+            autoIntervals: Observable.shared.autoInsulinSuspends.value,
+            now: Date()
+        )
+        if Observable.shared.manualInsulinSuspends.value != manualBands {
+            Observable.shared.manualInsulinSuspends.value = manualBands
+        }
 
         if tempBasal.count > 0 {
             processNSBasals(entries: tempBasal, suspensions: suspensions)

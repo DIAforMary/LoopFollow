@@ -585,8 +585,9 @@ final class BGChartModel: ObservableObject {
                 detail: $0.detail
             )
         }
-        // Fork (libre-1min-display): red "Automatic insulin suspend" bands in a
-        // strip just below the override strip, always shown.
+        // Fork (libre-1min-display): red "Automatic insulin suspend" and
+        // "Manual insulin suspend" bands in a strip just below the override
+        // strip, always shown.
         let suspendNow = Date()
         overrides += Observable.shared.autoInsulinSuspends.value.map {
             let end = $0.end ?? suspendNow
@@ -597,6 +598,18 @@ final class BGChartModel: ObservableObject {
                 yTop: maxBG - 27,
                 label: "Automatic insulin suspend",
                 pillText: "Automatic insulin suspend\n\($0.reason)\n\(pillTimeString(for: $0.start))",
+                tint: .red
+            )
+        }
+        overrides += Observable.shared.manualInsulinSuspends.value.map {
+            let end = $0.end ?? suspendNow
+            return BandRect(
+                start: $0.start,
+                end: max(end, $0.start.addingTimeInterval(60)),
+                yBottom: maxBG - 47,
+                yTop: maxBG - 27,
+                label: "Manual insulin suspend",
+                pillText: "Manual insulin suspend\n\($0.reason)\n\(pillTimeString(for: $0.start))",
                 tint: .red
             )
         }
