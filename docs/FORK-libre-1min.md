@@ -113,6 +113,14 @@ note time + minutes), ended by `Insulin suspend ended …`, a `PumpResume` note,
 the end time; and the pump's `PumpSuspend` note without a later resume (then without "until").
 See `ManualInsulinSuspend.swift`.
 
+Since 4 Dec 2026 a manual suspend also gets a **red band "Manual insulin suspend"** in the
+chart (same strip as the automatic one; tapping it shows e.g. "30 min, until 14:35 (in
+Trio)"), also for past suspends and for suspends in the pump menu ("suspended on the pump").
+The pump's own suspend entries of Trio's suspends are not drawn a second time. Trio's old
+"Automatic insulin suspend paused: manual bolus …" notes (Trio build 75 only) are no longer
+shown as grey dots. Tests: `Tests/ManualInsulinSuspendTests.swift`, run by the workflow
+"zz Check insulin suspend (compile + tests)".
+
 While Trio's automatic insulin suspend runs, LoopFollow shows instead
 
 - a **red bar "Automatic insulin suspend · since 14:05"** at the top of the main screen
@@ -147,6 +155,7 @@ Files: `LoopFollow/Remote/TRC/InsulinPauseView.swift` (new),
 | 12 Nov 2026 | `4be6c07` | Display in Trio bubble style (`#3 (+2) →`, `5-min 112 (+6) ↗`), split below the thin line kept, arrows kept |
 | 1 Dec 2026 | `cc7845a` | Renamed to "insulin suspend"; red "Automatic insulin suspend" bar on the main screen and red band in the chart (TestFlight 8.0.0 (38)) |
 | 2 Dec 2026 | – | Texts: automatic suspend starts at ≤ 80 mg/dL and ends at the first reading ≥ 80 mg/dL (Trio rule change); Trio's settings moved to Settings → Algorithm → Insulin Suspend; green frame on the "Insulin Suspend" remote button while a suspend runs; red bar also for a manual suspend ("Manual insulin suspend · since … · until …"); texts: IOB minimum is optional (default off in Trio) |
+| 4 Dec 2026 | – | Red chart band also for manual suspends (incl. history and pump-menu suspends); Trio's "…paused: manual bolus" notes hidden; tests + check workflow |
 | 30 Nov 2026 | `fc34d04` | Switch Trio's automatic insulin pause on/off |
 | 30 Nov 2026 | `0174f5e` | Remote insulin pause (Insulin Pause screen, 2 command types) |
 | 12 Nov 2026 | `3fc7e5c` | Consistent arrows: all trend directions incl. TripleUp/TripleDown, diagonals forced to text style, no "-" when the trend is unknown |
