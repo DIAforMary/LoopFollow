@@ -5,6 +5,9 @@ name: zz Check insulin suspend (compile + tests)
 
 on:
   workflow_dispatch:
+  push:
+    branches:
+      - libre-1min-display
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
