@@ -1393,7 +1393,7 @@ private struct BGChartCanvas: View, Equatable {
                 yStart: .value("yBottom", band.yBottom),
                 yEnd: .value("yTop", band.yTop)
             )
-            .foregroundStyle(model.overrideColor.opacity(0.6))
+            .foregroundStyle((band.tint ?? model.overrideColor).opacity(0.6))
         }
 
         ForEach(model.tempTargets.filter { $0.end >= windowStart && $0.start <= windowEnd }) { band in
