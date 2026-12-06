@@ -276,10 +276,13 @@ private struct LockScreenLiveActivityView: View {
                             .fill(Color(uiColor: UIColor.systemRed).opacity(0.85))
 
                         VStack(spacing: 4) {
-                            Text("Not Looping")
+                            Text(state.snapshot.notLoopingTitle(glucoseText: LAFormat.glucose(state.snapshot)))
                                 .font(.system(size: 20, weight: .heavy, design: .rounded))
                                 .foregroundStyle(.white)
                                 .tracking(1.5)
+                                .lineLimit(2)
+                                .minimumScaleFactor(0.7)
+                                .multilineTextAlignment(.center)
 
                             if let sensorState = state.snapshot.cgmSensorState {
                                 Text("CGM: \(sensorState)")

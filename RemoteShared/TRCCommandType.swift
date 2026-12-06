@@ -16,6 +16,10 @@ enum TRCCommandType: String, Encodable {
     case saveProfile = "save_profile"
     case deleteProfile = "delete_profile"
     case saveScheduledSwitches = "save_scheduled_switches"
+    // Fork (libre-1min-display): needs the DIAforMary/Trio test branch
+    case insulinPause = "insulin_pause"
+    case cancelInsulinPause = "cancel_insulin_pause"
+    case setAutoInsulinPause = "set_auto_insulin_pause"
 
     /// One collapse id per command.
     var usesCommandIDAsCollapseID: Bool {
@@ -39,6 +43,9 @@ enum TRCCommandType: String, Encodable {
         case .saveProfile: return "Save Profile"
         case .deleteProfile: return "Delete Profile"
         case .saveScheduledSwitches: return "Save Scheduled Switches"
+        case .insulinPause: return "Insulin Suspend"
+        case .cancelInsulinPause: return "Resume Insulin"
+        case .setAutoInsulinPause: return "Automatic Insulin Suspend"
         }
     }
 }

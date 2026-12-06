@@ -52,6 +52,8 @@ struct CommandPayload: Encodable {
     var baseFingerprint: String?
     var profile: TherapyProfileValues?
     var scheduledSwitches: [ScheduledProfileSwitch]?
+    /// Fork (libre-1min-display): on/off for `set_auto_insulin_pause`.
+    var enabled: Bool?
     var returnNotification: ReturnNotificationInfo?
 
     var apnsCollapseID: String {
@@ -81,6 +83,7 @@ struct CommandPayload: Encodable {
         case baseFingerprint = "base_fingerprint"
         case profile
         case scheduledSwitches = "scheduled_switches"
+        case enabled
         case returnNotification = "return_notification"
     }
 }

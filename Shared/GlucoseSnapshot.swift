@@ -128,6 +128,10 @@ struct GlucoseSnapshot: Codable, Equatable, Hashable {
     /// True when LoopFollow detects the loop has not reported in 15+ minutes (Nightscout only).
     let isNotLooping: Bool
 
+    /// Fork (libre-1min-display): true while Trio's automatic insulin suspend runs,
+    /// which is why the loop enacts nothing.
+    let isAutoInsulinSuspended: Bool
+
     /// CGM state reported after the newest reading, e.g. "Temporary sensor
     /// issue at 22:33" (nil while readings flow).
     let cgmSensorState: String?
@@ -172,6 +176,7 @@ struct GlucoseSnapshot: Codable, Equatable, Hashable {
         maxBgMgdl: Double? = nil,
         unit: Unit,
         isNotLooping: Bool,
+        isAutoInsulinSuspended: Bool = false,
         cgmSensorState: String? = nil,
         showRenewalOverlay: Bool = false,
     ) {
@@ -206,6 +211,7 @@ struct GlucoseSnapshot: Codable, Equatable, Hashable {
         self.maxBgMgdl = maxBgMgdl
         self.unit = unit
         self.isNotLooping = isNotLooping
+        self.isAutoInsulinSuspended = isAutoInsulinSuspended
         self.cgmSensorState = cgmSensorState
         self.showRenewalOverlay = showRenewalOverlay
     }
@@ -215,6 +221,12 @@ struct GlucoseSnapshot: Codable, Equatable, Hashable {
     /// Age of reading in seconds.
     var age: TimeInterval {
         Date().timeIntervalSince(updatedAt)
+    }
+
+    /// Title of the red Not Looping card on the lock screen. During an automatic insulin
+    /// suspend it names the reason and the current glucose, which the card covers.
+    func notLoopingTitle(glucoseText: String) -> String {
+        isAutoInsulinSuspended ? "Automatic Insulin Suspend below \(glucoseText) - Not Looping" : "Not Looping"
     }
 
     /// Returns a copy of this snapshot with `showRenewalOverlay` set to the given value.
@@ -253,6 +265,7 @@ struct GlucoseSnapshot: Codable, Equatable, Hashable {
             maxBgMgdl: maxBgMgdl,
             unit: unit,
             isNotLooping: isNotLooping,
+            isAutoInsulinSuspended: isAutoInsulinSuspended,
             cgmSensorState: cgmSensorState,
             showRenewalOverlay: value,
         )
@@ -293,6 +306,7 @@ struct GlucoseSnapshot: Codable, Equatable, Hashable {
         try container.encodeIfPresent(maxBgMgdl, forKey: .maxBgMgdl)
         try container.encode(unit, forKey: .unit)
         try container.encode(isNotLooping, forKey: .isNotLooping)
+        try container.encode(isAutoInsulinSuspended, forKey: .isAutoInsulinSuspended)
         try container.encodeIfPresent(cgmSensorState, forKey: .cgmSensorState)
         try container.encode(showRenewalOverlay, forKey: .showRenewalOverlay)
     }
@@ -330,6 +344,7 @@ struct GlucoseSnapshot: Codable, Equatable, Hashable {
         maxBgMgdl = try container.decodeIfPresent(Double.self, forKey: .maxBgMgdl)
         unit = try container.decode(Unit.self, forKey: .unit)
         isNotLooping = try container.decodeIfPresent(Bool.self, forKey: .isNotLooping) ?? false
+        isAutoInsulinSuspended = try container.decodeIfPresent(Bool.self, forKey: .isAutoInsulinSuspended) ?? false
         cgmSensorState = try container.decodeIfPresent(String.self, forKey: .cgmSensorState)
         showRenewalOverlay = try container.decodeIfPresent(Bool.self, forKey: .showRenewalOverlay) ?? false
     }
@@ -341,7 +356,7 @@ struct GlucoseSnapshot: Codable, Equatable, Hashable {
         case recBolus, battery, pumpBattery, basalRate, pumpReservoirU
         case autosens, tdd, targetLowMgdl, targetHighMgdl, isfMgdlPerU, carbRatio, carbsToday
         case profileName, sageInsertTime, cageInsertTime, iageInsertTime, minBgMgdl, maxBgMgdl
-        case unit, isNotLooping, cgmSensorState, showRenewalOverlay
+        case unit, isNotLooping, isAutoInsulinSuspended, cgmSensorState, showRenewalOverlay
     }
 }
 
