@@ -55,8 +55,11 @@ enum ManualInsulinSuspend {
             fromNotes = nil
         }
 
-        // From the pump: a suspend that is still ongoing (e.g. suspended in the pump menu).
-        let pump = pumpSuspensions.last { $0.start <= now.addingTimeInterval(60) && $0.end > now }
+        // From the pump: a suspend that is still ongoing (e.g. suspended in the pump
+        // menu). A brief one (the pump changing its basal program) does not count.
+        let pump = pumpSuspensions.last {
+            $0.start <= now.addingTimeInterval(60) && $0.end > now && !PumpSuspension.isBrief($0, now: now)
+        }
 
         switch (fromNotes, pump) {
         case let (notes?, pump?):
@@ -135,7 +138,9 @@ enum ManualInsulinSuspend {
         } + autoIntervals.map {
             DateInterval(start: $0.start.addingTimeInterval(-margin), end: ($0.end ?? now).addingTimeInterval(margin))
         }
-        for pump in pumpSuspensions where !covered.contains(where: { $0.intersects(pump) }) {
+        for pump in pumpSuspensions
+            where !covered.contains(where: { $0.intersects(pump) }) && !PumpSuspension.isBrief(pump, now: now)
+        {
             let running = pump.end > now
             result.append(Band(start: pump.start, end: running ? nil : pump.end, reason: "suspended on the pump"))
         }

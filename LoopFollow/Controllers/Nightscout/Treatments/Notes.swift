@@ -11,6 +11,16 @@ extension MainViewController {
         cgmSensorStates.removeAll()
         var lastFoundIndex = 0
 
+        // Fork (libre-1min-display): no dots for the pump's brief suspend/resume
+        // while it changes its basal program (basal rate settings, temp basal).
+        let pumpNotes: [(date: Date, note: String)] = entries.compactMap { entry in
+            guard let note = entry["notes"] as? String,
+                  note == PumpSuspension.suspendNote || note == PumpSuspension.resumeNote,
+                  let date = NightscoutUtils.treatmentDate(from: entry) else { return nil }
+            return (date, note)
+        }
+        let briefPumpNotes = PumpSuspension.briefNoteDates(notes: pumpNotes, now: Date())
+
         for currentEntry in entries.reversed() {
             guard let currentEntry = currentEntry as? [String: AnyObject] else { continue }
 
@@ -24,6 +34,8 @@ extension MainViewController {
                 // Fork (libre-1min-display): Trio's old "Automatic insulin suspend
                 // paused: manual bolus …" notes are not shown as dots.
                 if thisNote.hasPrefix("Automatic insulin suspend paused") { continue }
+                if thisNote == PumpSuspension.suspendNote || thisNote == PumpSuspension.resumeNote,
+                   briefPumpNotes.contains(parsedDate) { continue }
 
                 if let state = CGMSensorState(note: thisNote, date: parsedDate) {
                     cgmSensorStates.append(state)

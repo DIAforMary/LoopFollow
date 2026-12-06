@@ -121,6 +121,13 @@ The pump's own suspend entries of Trio's suspends are not drawn a second time. T
 shown as grey dots. Tests: `Tests/ManualInsulinSuspendTests.swift`, run by the workflow
 "zz Check insulin suspend (compile + tests)".
 
+**Basal changes (6 Dec 2026).** Changing the basal rate settings or setting a temp basal makes
+the pump suspend and resume within seconds (`PumpSuspend` + `PumpResume`). Such a brief pump
+suspend (under 3 min, `PumpSuspension.briefLimit`) without a Trio insulin suspend note shows
+no grey dots, no red bar and no red band. A real suspend in the pump menu shows the bar once it
+has lasted 3 min; Trio's own manual and automatic suspends are unchanged. Tests:
+`Tests/BriefPumpSuspendTests.swift`.
+
 While Trio's automatic insulin suspend runs, LoopFollow shows instead
 
 - a **red bar "Automatic insulin suspend · since 14:05"** at the top of the main screen
@@ -155,6 +162,7 @@ Files: `LoopFollow/Remote/TRC/InsulinPauseView.swift` (new),
 | 12 Nov 2026 | `4be6c07` | Display in Trio bubble style (`#3 (+2) →`, `5-min 112 (+6) ↗`), split below the thin line kept, arrows kept |
 | 1 Dec 2026 | `cc7845a` | Renamed to "insulin suspend"; red "Automatic insulin suspend" bar on the main screen and red band in the chart (TestFlight 8.0.0 (38)) |
 | 2 Dec 2026 | – | Texts: automatic suspend starts at ≤ 80 mg/dL and ends at the first reading ≥ 80 mg/dL (Trio rule change); Trio's settings moved to Settings → Algorithm → Insulin Suspend; green frame on the "Insulin Suspend" remote button while a suspend runs; red bar also for a manual suspend ("Manual insulin suspend · since … · until …"); texts: IOB minimum is optional (default off in Trio) |
+| 6 Dec 2026 | – | No grey dot / red bar / red band for the pump's brief suspend while changing basal settings or temp basal (no insulin suspend running); tests |
 | 4 Dec 2026 | – | Red chart band also for manual suspends (incl. history and pump-menu suspends); Trio's "…paused: manual bolus" notes hidden; tests + check workflow |
 | 30 Nov 2026 | `fc34d04` | Switch Trio's automatic insulin pause on/off |
 | 30 Nov 2026 | `0174f5e` | Remote insulin pause (Insulin Pause screen, 2 command types) |
