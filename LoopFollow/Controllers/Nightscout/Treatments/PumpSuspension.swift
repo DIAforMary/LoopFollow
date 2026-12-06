@@ -46,6 +46,46 @@ enum PumpSuspension {
         return result
     }
 
+    /// Fork (libre-1min-display): a pump suspend shorter than this, without a
+    /// Trio insulin suspend note, is the pump changing its basal program (basal
+    /// rate settings, temp basal), not an insulin suspend: no red bar, no red
+    /// band and no grey dots for it.
+    static let briefLimit: TimeInterval = 3 * 60
+
+    /// Dates of `PumpSuspend`/`PumpResume` notes that belong to such a brief
+    /// suspend and are not drawn as dots: a suspend followed by a resume within
+    /// `briefLimit`, and a suspend without a resume yet that is younger than
+    /// `briefLimit` (its resume usually arrives a moment later).
+    static func briefNoteDates(notes: [(date: Date, note: String)], now: Date) -> Set<Date> {
+        let events = notes
+            .filter { $0.note == suspendNote || $0.note == resumeNote }
+            .sorted { $0.date < $1.date }
+        var hidden = Set<Date>()
+        var pendingSuspend: Date?
+        for event in events {
+            if event.note == suspendNote {
+                if pendingSuspend == nil { pendingSuspend = event.date }
+            } else if let start = pendingSuspend {
+                if event.date.timeIntervalSince(start) < briefLimit {
+                    hidden.insert(start)
+                    hidden.insert(event.date)
+                }
+                pendingSuspend = nil
+            }
+        }
+        if let start = pendingSuspend, now.timeIntervalSince(start) < briefLimit {
+            hidden.insert(start)
+        }
+        return hidden
+    }
+
+    /// `true` for a suspend that is only the pump changing its basal program:
+    /// ended within `briefLimit`, or still ongoing but younger than that.
+    static func isBrief(_ interval: DateInterval, now: Date) -> Bool {
+        if interval.end > now { return now.timeIntervalSince(interval.start) < briefLimit }
+        return interval.duration < briefLimit
+    }
+
     /// Fork (libre-1min-display): `true` while a suspend is still ongoing (no resume
     /// and no later temp basal yet).
     static func isSuspended(_ intervals: [DateInterval], now: Date) -> Bool {

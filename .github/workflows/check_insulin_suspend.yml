@@ -59,6 +59,7 @@ jobs:
             -parallel-testing-enabled NO \
             -only-testing:Tests/ManualInsulinSuspendTests \
             -only-testing:Tests/PumpSuspensionTests \
+            -only-testing:Tests/BriefPumpSuspendTests \
             2>&1 | tee xcodebuild-test.log
 
       - name: Show errors
