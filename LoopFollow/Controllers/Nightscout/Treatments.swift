@@ -185,14 +185,34 @@ extension MainViewController {
             }
         }
 
+        // Fork (libre-1min-display): red "Automatic insulin suspend" bar.
+        AutoInsulinSuspend.update(notes: note, tempBasals: tempBasal)
+
+        let parsedNotes: [(date: Date, note: String)] = note.compactMap { entry in
+            guard let date = NightscoutUtils.treatmentDate(from: entry), let text = entry["notes"] as? String else { return nil }
+            return (date, text)
+        }
+        let suspensions = PumpSuspension.intervals(
+            notes: parsedNotes,
+            tempBasalStarts: tempBasal.compactMap { NightscoutUtils.treatmentDate(from: $0) }
+        )
+        // Fork (libre-1min-display): red "Manual insulin suspend" bar and green
+        // frame on the "Insulin Suspend" remote button.
+        let manual = ManualInsulinSuspend.active(notes: parsedNotes, pumpSuspensions: suspensions, now: Date())
+        if Observable.shared.manualInsulinSuspendActive.value != manual {
+            Observable.shared.manualInsulinSuspendActive.value = manual
+        }
+        let manualBands = ManualInsulinSuspend.bands(
+            notes: parsedNotes,
+            pumpSuspensions: suspensions,
+            autoIntervals: Observable.shared.autoInsulinSuspends.value,
+            now: Date()
+        )
+        if Observable.shared.manualInsulinSuspends.value != manualBands {
+            Observable.shared.manualInsulinSuspends.value = manualBands
+        }
+
         if tempBasal.count > 0 {
-            let suspensions = PumpSuspension.intervals(
-                notes: note.compactMap { entry in
-                    guard let date = NightscoutUtils.treatmentDate(from: entry), let text = entry["notes"] as? String else { return nil }
-                    return (date, text)
-                },
-                tempBasalStarts: tempBasal.compactMap { NightscoutUtils.treatmentDate(from: $0) }
-            )
             processNSBasals(entries: tempBasal, suspensions: suspensions)
         } else {
             if basalData.count > 0 {
