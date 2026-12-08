@@ -61,6 +61,7 @@ jobs:
             -only-testing:Tests/PumpSuspensionTests \
             -only-testing:Tests/BriefPumpSuspendTests \
             -only-testing:Tests/RemoteBasalScheduleTests \
+            -only-testing:Tests/RemoteAlgorithmSettingsTests \
             2>&1 | tee xcodebuild-test.log
 
       - name: Show errors

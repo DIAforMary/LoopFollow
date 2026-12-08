@@ -102,6 +102,10 @@ struct NSProfile: Decodable {
         store.units ?? units
     }
 
+    /// Fork (libre-1min-display): Trio test branch's algorithm settings and fingerprint.
+    let trioAlgorithmSettings: [String: String]?
+    let trioAlgorithmFingerprint: String?
+
     enum CodingKeys: String, CodingKey {
         case store
         case defaultProfile
@@ -120,6 +124,8 @@ struct NSProfile: Decodable {
         case scheduledSwitches
         case scheduledSwitchesFingerprint
         case profileFingerprints
+        case trioAlgorithmSettings
+        case trioAlgorithmFingerprint
     }
 }
 
@@ -145,5 +151,8 @@ extension NSProfile {
         scheduledSwitches = try container.decodeIfPresent(LenientDecoded<[LenientDecoded<ScheduledProfileSwitch>]>.self, forKey: .scheduledSwitches)
         scheduledSwitchesFingerprint = try? container.decodeIfPresent(String.self, forKey: .scheduledSwitchesFingerprint)
         profileFingerprints = try? container.decodeIfPresent([String: String].self, forKey: .profileFingerprints)
+        // Fork (libre-1min-display): Trio test branch's extra profile fields.
+        trioAlgorithmSettings = try? container.decodeIfPresent([String: String].self, forKey: .trioAlgorithmSettings)
+        trioAlgorithmFingerprint = try? container.decodeIfPresent(String.self, forKey: .trioAlgorithmFingerprint)
     }
 }

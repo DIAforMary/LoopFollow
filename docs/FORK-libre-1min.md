@@ -162,6 +162,7 @@ Files: `LoopFollow/Remote/TRC/InsulinPauseView.swift` (new),
 | 12 Nov 2026 | `4be6c07` | Display in Trio bubble style (`#3 (+2) →`, `5-min 112 (+6) ↗`), split below the thin line kept, arrows kept |
 | 1 Dec 2026 | `cc7845a` | Renamed to "insulin suspend"; red "Automatic insulin suspend" bar on the main screen and red band in the chart (TestFlight 8.0.0 (38)) |
 | 2 Dec 2026 | – | Texts: automatic suspend starts at ≤ 80 mg/dL and ends at the first reading ≥ 80 mg/dL (Trio rule change); Trio's settings moved to Settings → Algorithm → Insulin Suspend; green frame on the "Insulin Suspend" remote button while a suspend runs; red bar also for a manual suspend ("Manual insulin suspend · since … · until …"); texts: IOB minimum is optional (default off in Trio) |
+| 8 Dec 2026 | – | Remote → Therapy Settings: separate menu with Basal Rates and Trio's Settings → Algorithm (39 settings); tests |
 | 8 Dec 2026 | – | Remote → Basal Rates: edit Trio's basal rates and send them (`set_basal_schedule`); tests |
 | 6 Dec 2026 | – | No grey dot / red bar / red band for the pump's brief suspend while changing basal settings or temp basal (no insulin suspend running); tests |
 | 4 Dec 2026 | – | Red chart band also for manual suspends (incl. history and pump-menu suspends); Trio's "…paused: manual bolus" notes hidden; tests + check workflow |
@@ -174,7 +175,7 @@ All commits are authored by Claude (AI) on behalf of DIAforMary.
 
 ## Basal rates to Trio (8 Dec 2026)
 
-Remote → **Basal Rates** edits Trio's basal rates and sends them with `set_basal_schedule`
+Remote → **Therapy Settings → Basal Rates** edits Trio's basal rates and sends them with `set_basal_schedule`
 (needs the DIAforMary/Trio test build and "Allow basal rate changes from LoopFollow" switched on
 in Trio). The editor starts from the rates in the Nightscout profile Trio uploaded; rows in
 half-hour steps, 0.05 U/h steps, add/delete rows, total per day, confirmation listing the
@@ -185,3 +186,18 @@ confirms.
 Code: `Remote/TRC/BasalRatesView.swift`, `Remote/TRC/RemoteBasalSchedule.swift`; command type and
 payload fields in `RemoteShared/TRCCommandType.swift` / `RemoteShared/PushMessage.swift`.
 Tests: `Tests/RemoteBasalScheduleTests.swift` (shared fingerprint test vectors with Trio).
+
+
+## Therapy Settings menu: algorithm settings to Trio (8 Dec 2026)
+
+Remote → **Therapy Settings** is a separate menu with Basal Rates (above) and the five sections
+of Trio's Settings → Algorithm: Autosens, Super Micro Bolus (SMB), Dynamic Settings, Target
+Behavior, Additionals (39 settings incl. DIA). Current values and their fingerprint come from
+the Nightscout profile the DIAforMary/Trio test build uploads (`trioAlgorithmSettings`,
+`trioAlgorithmFingerprint`). Switches and steppers within Trio's ranges and steps; changed
+values in orange; confirmation lists old → new; only changed values are sent
+(`set_algorithm_settings`). Trio needs "Allow algorithm setting changes from LoopFollow".
+
+Code: `Remote/TRC/TherapySettingsRemoteView.swift`, `Remote/TRC/RemoteAlgorithmSettings.swift`;
+profile fields in `Controllers/Nightscout/NSProfile.swift` / `ProfileManager.swift`.
+Tests: `Tests/RemoteAlgorithmSettingsTests.swift`.

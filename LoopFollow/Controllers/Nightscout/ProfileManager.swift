@@ -22,6 +22,9 @@ final class ProfileManager {
     var units: HKUnit
     var timezone: TimeZone
     var defaultProfile: String
+    /// Fork (libre-1min-display): Trio's algorithm settings and their fingerprint.
+    var trioAlgorithmSettings: [String: String] = [:]
+    var trioAlgorithmFingerprint: String?
 
     // MARK: - Nested Structures
 
@@ -70,6 +73,8 @@ final class ProfileManager {
 
         units = profileData.units(of: store).lowercased() == "mg/dl" ? .milligramsPerDeciliter : .millimolesPerLiter
         defaultProfile = profileData.defaultProfile
+        trioAlgorithmSettings = profileData.trioAlgorithmSettings ?? [:]
+        trioAlgorithmFingerprint = profileData.trioAlgorithmFingerprint
 
         timezone = getTimeZone(from: store.timezone)
 
@@ -269,6 +274,8 @@ final class ProfileManager {
         units = .millimolesPerLiter
         timezone = TimeZone.current
         defaultProfile = ""
+        trioAlgorithmSettings = [:]
+        trioAlgorithmFingerprint = nil
         Observable.shared.therapyProfiles.set(nil)
     }
 }
