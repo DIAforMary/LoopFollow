@@ -89,8 +89,9 @@ struct NSProfile: Decodable {
     let trioOverrides: [TrioOverrideEntry]?
     let loopSettings: LoopSettings?
     /// Fork (libre-1min-display): Trio test branch's algorithm settings and fingerprint.
-    let trioAlgorithmSettings: [String: String]?
-    let trioAlgorithmFingerprint: String?
+    /// `var` with a default so existing callers of the memberwise initializer keep working.
+    var trioAlgorithmSettings: [String: String]? = nil
+    var trioAlgorithmFingerprint: String? = nil
 
     enum CodingKeys: String, CodingKey {
         case store
