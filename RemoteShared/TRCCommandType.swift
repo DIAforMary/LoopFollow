@@ -16,6 +16,7 @@ enum TRCCommandType: String, Encodable {
     case insulinPause = "insulin_pause"
     case cancelInsulinPause = "cancel_insulin_pause"
     case setAutoInsulinPause = "set_auto_insulin_pause"
+    case setBasalSchedule = "set_basal_schedule"
 
     /// One collapse id per command.
     var usesCommandIDAsCollapseID: Bool {
@@ -35,6 +36,7 @@ enum TRCCommandType: String, Encodable {
         case .insulinPause: return "Insulin Suspend"
         case .cancelInsulinPause: return "Resume Insulin"
         case .setAutoInsulinPause: return "Automatic Insulin Suspend"
+        case .setBasalSchedule: return "Basal Rates"
         }
     }
 }

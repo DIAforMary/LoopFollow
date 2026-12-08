@@ -162,6 +162,29 @@ class PushNotificationManager {
         sendEncryptedCommand(payload: payload, completion: completion)
     }
 
+    /// Fork (libre-1min-display): replaces Trio's basal rates. `fingerprint` is
+    /// the one of the rates the user started editing from; Trio refuses the
+    /// command if its rates have changed since.
+    func sendBasalSchedulePushNotification(
+        entries: [RemoteBasalEntry],
+        fingerprint: String,
+        completion: @escaping (Bool, String?) -> Void
+    ) {
+        if let problem = RemoteBasalSchedule.problem(entries) {
+            completion(false, problem)
+            return
+        }
+        let payload = CommandPayload(
+            user: user,
+            commandType: .setBasalSchedule,
+            timestamp: Date().timeIntervalSince1970,
+            basalSchedule: entries,
+            basalFingerprint: fingerprint,
+            returnNotification: ReturnNotificationInfo.loopFollow()
+        )
+        sendEncryptedCommand(payload: payload, completion: completion)
+    }
+
     /// Fork (libre-1min-display): ends a running insulin suspend.
     func sendCancelInsulinPausePushNotification(completion: @escaping (Bool, String?) -> Void) {
         let payload = CommandPayload(

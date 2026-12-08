@@ -47,6 +47,10 @@ struct CommandPayload: Encodable {
     var mealID: String?
     /// Fork (libre-1min-display): on/off for `set_auto_insulin_pause`.
     var enabled: Bool?
+    /// Fork (libre-1min-display): new basal rates for `set_basal_schedule`.
+    var basalSchedule: [RemoteBasalEntry]?
+    /// Fork (libre-1min-display): fingerprint of the basal rates that were edited.
+    var basalFingerprint: String?
     var returnNotification: ReturnNotificationInfo?
 
     var apnsCollapseID: String {
@@ -71,6 +75,15 @@ struct CommandPayload: Encodable {
         case commandID = "command_id"
         case mealID = "meal_id"
         case enabled
+        case basalSchedule = "basal_schedule"
+        case basalFingerprint = "basal_fingerprint"
         case returnNotification = "return_notification"
     }
+}
+
+/// Fork (libre-1min-display): one basal rate for `set_basal_schedule`: start in
+/// minutes after midnight, rate in milliunits per hour (0.85 U/h = 850).
+struct RemoteBasalEntry: Codable, Equatable, Hashable {
+    var minutes: Int
+    var milliunits: Int
 }

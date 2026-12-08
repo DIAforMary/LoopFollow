@@ -60,6 +60,7 @@ jobs:
             -only-testing:Tests/ManualInsulinSuspendTests \
             -only-testing:Tests/PumpSuspensionTests \
             -only-testing:Tests/BriefPumpSuspendTests \
+            -only-testing:Tests/RemoteBasalScheduleTests \
             2>&1 | tee xcodebuild-test.log
 
       - name: Show errors
