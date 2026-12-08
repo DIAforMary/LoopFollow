@@ -51,6 +51,10 @@ struct CommandPayload: Encodable {
     var basalSchedule: [RemoteBasalEntry]?
     /// Fork (libre-1min-display): fingerprint of the basal rates that were edited.
     var basalFingerprint: String?
+    /// Fork (libre-1min-display): changed algorithm settings for `set_algorithm_settings`.
+    var algorithmSettings: [String: String]?
+    /// Fork (libre-1min-display): fingerprint of the algorithm settings that were shown.
+    var algorithmFingerprint: String?
     var returnNotification: ReturnNotificationInfo?
 
     var apnsCollapseID: String {
@@ -77,6 +81,8 @@ struct CommandPayload: Encodable {
         case enabled
         case basalSchedule = "basal_schedule"
         case basalFingerprint = "basal_fingerprint"
+        case algorithmSettings = "algorithm_settings"
+        case algorithmFingerprint = "algorithm_fingerprint"
         case returnNotification = "return_notification"
     }
 }

@@ -88,6 +88,9 @@ struct NSProfile: Decodable {
 
     let trioOverrides: [TrioOverrideEntry]?
     let loopSettings: LoopSettings?
+    /// Fork (libre-1min-display): Trio test branch's algorithm settings and fingerprint.
+    let trioAlgorithmSettings: [String: String]?
+    let trioAlgorithmFingerprint: String?
 
     enum CodingKeys: String, CodingKey {
         case store
@@ -103,5 +106,7 @@ struct NSProfile: Decodable {
         case startDate
         case createdAt = "created_at"
         case remoteCommands
+        case trioAlgorithmSettings
+        case trioAlgorithmFingerprint
     }
 }

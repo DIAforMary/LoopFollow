@@ -26,7 +26,7 @@ struct TrioRemoteControlView: View {
                     CommandButtonView(command: "Overrides", iconName: "slider.horizontal.3", destination: OverrideView(), isActive: activeOverrideNote.value != nil)
                     // Fork (libre-1min-display)
                     CommandButtonView(command: "Insulin Suspend", iconName: "pause.circle", destination: InsulinPauseView(), isActive: manualSuspend.value != nil || autoSuspend.value != nil)
-                    CommandButtonView(command: "Basal Rates", iconName: "chart.bar.xaxis", destination: BasalRatesView())
+                    CommandButtonView(command: "Therapy Settings", iconName: "gearshape.2", destination: TherapySettingsRemoteView())
                 }
                 .padding(.horizontal)
 

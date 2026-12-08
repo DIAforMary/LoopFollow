@@ -185,6 +185,29 @@ class PushNotificationManager {
         sendEncryptedCommand(payload: payload, completion: completion)
     }
 
+    /// Fork (libre-1min-display): changes Trio's algorithm settings (only the
+    /// changed ones). `fingerprint` is the one Trio uploaded with the values
+    /// that were shown; Trio refuses the command if its settings changed since.
+    func sendAlgorithmSettingsPushNotification(
+        changes: [String: String],
+        fingerprint: String,
+        completion: @escaping (Bool, String?) -> Void
+    ) {
+        if let problem = RemoteAlgorithmSettings.problem(changes) {
+            completion(false, problem)
+            return
+        }
+        let payload = CommandPayload(
+            user: user,
+            commandType: .setAlgorithmSettings,
+            timestamp: Date().timeIntervalSince1970,
+            algorithmSettings: changes,
+            algorithmFingerprint: fingerprint,
+            returnNotification: ReturnNotificationInfo.loopFollow()
+        )
+        sendEncryptedCommand(payload: payload, completion: completion)
+    }
+
     /// Fork (libre-1min-display): ends a running insulin suspend.
     func sendCancelInsulinPausePushNotification(completion: @escaping (Bool, String?) -> Void) {
         let payload = CommandPayload(
