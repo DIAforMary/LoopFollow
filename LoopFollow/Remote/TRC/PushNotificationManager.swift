@@ -208,6 +208,31 @@ class PushNotificationManager {
         sendEncryptedCommand(payload: payload, completion: completion)
     }
 
+    /// Fork (libre-1min-display): replaces Trio's insulin sensitivities, carb
+    /// ratios or glucose targets. `fingerprint` is the one Trio uploaded with
+    /// the schedule that was edited.
+    func sendTherapySchedulePushNotification(
+        kind: RemoteTherapySchedule.Kind,
+        entries: [RemoteTherapyEntry],
+        fingerprint: String,
+        completion: @escaping (Bool, String?) -> Void
+    ) {
+        if let problem = RemoteTherapySchedule.problem(entries, kind: kind) {
+            completion(false, problem)
+            return
+        }
+        let payload = CommandPayload(
+            user: user,
+            commandType: .setTherapySchedule,
+            timestamp: Date().timeIntervalSince1970,
+            therapyScheduleKind: kind.rawValue,
+            therapySchedule: entries,
+            therapyFingerprint: fingerprint,
+            returnNotification: ReturnNotificationInfo.loopFollow()
+        )
+        sendEncryptedCommand(payload: payload, completion: completion)
+    }
+
     /// Fork (libre-1min-display): ends a running insulin suspend.
     func sendCancelInsulinPausePushNotification(completion: @escaping (Bool, String?) -> Void) {
         let payload = CommandPayload(

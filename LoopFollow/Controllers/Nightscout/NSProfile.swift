@@ -92,6 +92,9 @@ struct NSProfile: Decodable {
     /// `var` with a default so existing callers of the memberwise initializer keep working.
     var trioAlgorithmSettings: [String: String]? = nil
     var trioAlgorithmFingerprint: String? = nil
+    /// Fork (libre-1min-display): Trio's ISF / carb ratio / target schedules (mg/dL) and fingerprints.
+    var trioTherapySchedules: [String: [RemoteTherapyEntry]]? = nil
+    var trioTherapyFingerprints: [String: String]? = nil
 
     enum CodingKeys: String, CodingKey {
         case store
@@ -109,5 +112,7 @@ struct NSProfile: Decodable {
         case remoteCommands
         case trioAlgorithmSettings
         case trioAlgorithmFingerprint
+        case trioTherapySchedules
+        case trioTherapyFingerprints
     }
 }

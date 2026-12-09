@@ -25,6 +25,9 @@ final class ProfileManager {
     /// Fork (libre-1min-display): Trio's algorithm settings and their fingerprint.
     var trioAlgorithmSettings: [String: String] = [:]
     var trioAlgorithmFingerprint: String?
+    /// Fork (libre-1min-display): Trio's ISF / carb ratio / target schedules and fingerprints.
+    var trioTherapySchedules: [String: [RemoteTherapyEntry]] = [:]
+    var trioTherapyFingerprints: [String: String] = [:]
 
     // MARK: - Nested Structures
 
@@ -74,6 +77,8 @@ final class ProfileManager {
         defaultProfile = profileData.defaultProfile
         trioAlgorithmSettings = profileData.trioAlgorithmSettings ?? [:]
         trioAlgorithmFingerprint = profileData.trioAlgorithmFingerprint
+        trioTherapySchedules = profileData.trioTherapySchedules ?? [:]
+        trioTherapyFingerprints = profileData.trioTherapyFingerprints ?? [:]
 
         timezone = getTimeZone(from: store.timezone)
 
@@ -275,6 +280,8 @@ final class ProfileManager {
         defaultProfile = ""
         trioAlgorithmSettings = [:]
         trioAlgorithmFingerprint = nil
+        trioTherapySchedules = [:]
+        trioTherapyFingerprints = [:]
         Observable.shared.loopProfiles.set(nil)
     }
 }
