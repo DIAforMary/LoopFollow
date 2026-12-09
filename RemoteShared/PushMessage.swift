@@ -62,6 +62,10 @@ struct CommandPayload: Encodable {
     var algorithmSettings: [String: String]?
     /// Fork (libre-1min-display): fingerprint of the algorithm settings that were shown.
     var algorithmFingerprint: String?
+    /// Fork (libre-1min-display): "isf", "carbRatio" or "target" for `set_therapy_schedule`.
+    var therapyScheduleKind: String?
+    var therapySchedule: [RemoteTherapyEntry]?
+    var therapyFingerprint: String?
     var returnNotification: ReturnNotificationInfo?
 
     var apnsCollapseID: String {
@@ -96,6 +100,9 @@ struct CommandPayload: Encodable {
         case basalFingerprint = "basal_fingerprint"
         case algorithmSettings = "algorithm_settings"
         case algorithmFingerprint = "algorithm_fingerprint"
+        case therapyScheduleKind = "therapy_schedule_kind"
+        case therapySchedule = "therapy_schedule"
+        case therapyFingerprint = "therapy_fingerprint"
         case returnNotification = "return_notification"
     }
 }
@@ -105,4 +112,12 @@ struct CommandPayload: Encodable {
 struct RemoteBasalEntry: Codable, Equatable, Hashable {
     var minutes: Int
     var milliunits: Int
+}
+
+/// Fork (libre-1min-display): one ISF / carb ratio / target entry for
+/// `set_therapy_schedule`: start in minutes after midnight, value as text
+/// ("50", "12.5"); glucose always in mg/dL.
+struct RemoteTherapyEntry: Codable, Equatable, Hashable {
+    var minutes: Int
+    var value: String
 }

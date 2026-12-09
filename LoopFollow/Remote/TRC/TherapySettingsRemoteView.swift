@@ -18,10 +18,10 @@ struct TherapySettingsRemoteView: View {
                 List {
                     Section(
                         header: Text("Therapy"),
-                        footer: Text("Needs \"Allow basal rate changes from LoopFollow\" in Trio.")
+                        footer: Text("Basal Rates, Insulin Sensitivities, Carb Ratios and Glucose Targets. Needs \"Allow basic therapy changes from LoopFollow\" in Trio.")
                     ) {
-                        NavigationLink(destination: BasalRatesView()) {
-                            Label("Basal Rates", systemImage: "chart.bar.xaxis")
+                        NavigationLink(destination: BasicTherapyView()) {
+                            Label("Basic Therapy", systemImage: "cross.case")
                         }
                     }
                     Section(

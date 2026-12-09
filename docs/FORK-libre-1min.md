@@ -162,6 +162,7 @@ Files: `LoopFollow/Remote/TRC/InsulinPauseView.swift` (new),
 | 12 Nov 2026 | `4be6c07` | Display in Trio bubble style (`#3 (+2) →`, `5-min 112 (+6) ↗`), split below the thin line kept, arrows kept |
 | 1 Dec 2026 | `cc7845a` | Renamed to "insulin suspend"; red "Automatic insulin suspend" bar on the main screen and red band in the chart (TestFlight 8.0.0 (38)) |
 | 2 Dec 2026 | – | Texts: automatic suspend starts at ≤ 80 mg/dL and ends at the first reading ≥ 80 mg/dL (Trio rule change); Trio's settings moved to Settings → Algorithm → Insulin Suspend; green frame on the "Insulin Suspend" remote button while a suspend runs; red bar also for a manual suspend ("Manual insulin suspend · since … · until …"); texts: IOB minimum is optional (default off in Trio) |
+| 9 Dec 2026 | – | Remote → Therapy Settings → Basic Therapy: Basal Rates + Insulin Sensitivities, Carb Ratios, Glucose Targets; tests |
 | 8 Dec 2026 | – | Remote → Therapy Settings: separate menu with Basal Rates and Trio's Settings → Algorithm (39 settings); tests |
 | 8 Dec 2026 | – | Remote → Basal Rates: edit Trio's basal rates and send them (`set_basal_schedule`); tests |
 | 6 Dec 2026 | – | No grey dot / red bar / red band for the pump's brief suspend while changing basal settings or temp basal (no insulin suspend running); tests |
@@ -201,3 +202,16 @@ values in orange; confirmation lists old → new; only changed values are sent
 Code: `Remote/TRC/TherapySettingsRemoteView.swift`, `Remote/TRC/RemoteAlgorithmSettings.swift`;
 profile fields in `Controllers/Nightscout/NSProfile.swift` / `ProfileManager.swift`.
 Tests: `Tests/RemoteAlgorithmSettingsTests.swift`.
+
+
+## Basic Therapy: ISF, carb ratios, glucose targets (9 Dec 2026)
+
+Remote → Therapy Settings → **Basic Therapy** groups Trio's Settings → Therapy (without Units and
+Limits): Basal Rates, **Insulin Sensitivities**, **Carb Ratios**, **Glucose Targets**. The three
+new editors work like the basal editor (half-hour rows, steps of Trio's editors, add/delete,
+orange = changed, confirmation old → new) and send `set_therapy_schedule`. Values and
+fingerprints come from the Nightscout profile Trio uploads (`trioTherapySchedules`, always mg/dL);
+glucose values are shown in mmol/L when LoopFollow is set to mmol/L.
+
+Code: `Remote/TRC/BasicTherapyView.swift`, `Remote/TRC/RemoteTherapySchedule.swift`.
+Tests: `Tests/RemoteTherapyScheduleTests.swift`.
