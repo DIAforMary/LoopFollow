@@ -7,9 +7,9 @@ struct TrioRemoteControlView: View {
     @ObservedObject var viewModel: TrioRemoteControlViewModel
     @ObservedObject private var activeOverrideNote = Observable.shared.override
     @ObservedObject private var activeTempTarget = Observable.shared.tempTarget
-    @ObservedObject private var remoteCommands = Storage.shared.remoteCommands
     @ObservedObject private var manualSuspend = Observable.shared.manualInsulinSuspendActive // Fork
     @ObservedObject private var autoSuspend = Observable.shared.autoInsulinSuspendActive // Fork
+    @ObservedObject private var remoteCommands = Storage.shared.remoteCommands
     @Environment(\.presentationMode) var presentationMode
 
     var body: some View {
@@ -26,6 +26,7 @@ struct TrioRemoteControlView: View {
                 CommandButtonView(command: "Overrides", iconName: "slider.horizontal.3", destination: OverrideView(), isActive: activeOverrideNote.value != nil)
                 // Fork (libre-1min-display)
                 CommandButtonView(command: "Insulin Suspend", iconName: "pause.circle", destination: InsulinPauseView(), isActive: manualSuspend.value != nil || autoSuspend.value != nil)
+                CommandButtonView(command: "Therapy Settings", iconName: "gearshape.2", destination: TherapySettingsRemoteView())
                 if ProfileRemote.trio.supportsAny(in: remoteCommands.value) {
                     CommandButtonView(command: "Profiles", iconName: "arrow.triangle.2.circlepath", destination: TherapyProfilesView(remote: .trio))
                 }

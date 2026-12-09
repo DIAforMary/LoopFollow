@@ -102,6 +102,14 @@ struct NSProfile: Decodable {
         store.units ?? units
     }
 
+    /// Fork (libre-1min-display): Trio test branch's algorithm settings and fingerprint.
+    /// `var` with a default so existing callers of the memberwise initializer keep working.
+    var trioAlgorithmSettings: [String: String]? = nil
+    var trioAlgorithmFingerprint: String? = nil
+    /// Fork (libre-1min-display): Trio's ISF / carb ratio / target schedules (mg/dL) and fingerprints.
+    var trioTherapySchedules: [String: [RemoteTherapyEntry]]? = nil
+    var trioTherapyFingerprints: [String: String]? = nil
+
     enum CodingKeys: String, CodingKey {
         case store
         case defaultProfile
@@ -120,6 +128,10 @@ struct NSProfile: Decodable {
         case scheduledSwitches
         case scheduledSwitchesFingerprint
         case profileFingerprints
+        case trioAlgorithmSettings
+        case trioAlgorithmFingerprint
+        case trioTherapySchedules
+        case trioTherapyFingerprints
     }
 }
 
@@ -145,5 +157,10 @@ extension NSProfile {
         scheduledSwitches = try container.decodeIfPresent(LenientDecoded<[LenientDecoded<ScheduledProfileSwitch>]>.self, forKey: .scheduledSwitches)
         scheduledSwitchesFingerprint = try? container.decodeIfPresent(String.self, forKey: .scheduledSwitchesFingerprint)
         profileFingerprints = try? container.decodeIfPresent([String: String].self, forKey: .profileFingerprints)
+        // Fork (libre-1min-display): Trio test branch's extra profile fields.
+        trioAlgorithmSettings = try? container.decodeIfPresent([String: String].self, forKey: .trioAlgorithmSettings)
+        trioAlgorithmFingerprint = try? container.decodeIfPresent(String.self, forKey: .trioAlgorithmFingerprint)
+        trioTherapySchedules = try? container.decodeIfPresent([String: [RemoteTherapyEntry]].self, forKey: .trioTherapySchedules)
+        trioTherapyFingerprints = try? container.decodeIfPresent([String: String].self, forKey: .trioTherapyFingerprints)
     }
 }
