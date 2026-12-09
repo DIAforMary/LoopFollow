@@ -54,6 +54,18 @@ struct CommandPayload: Encodable {
     var scheduledSwitches: [ScheduledProfileSwitch]?
     /// Fork (libre-1min-display): on/off for `set_auto_insulin_pause`.
     var enabled: Bool?
+    /// Fork (libre-1min-display): new basal rates for `set_basal_schedule`.
+    var basalSchedule: [RemoteBasalEntry]?
+    /// Fork (libre-1min-display): fingerprint of the basal rates that were edited.
+    var basalFingerprint: String?
+    /// Fork (libre-1min-display): changed algorithm settings for `set_algorithm_settings`.
+    var algorithmSettings: [String: String]?
+    /// Fork (libre-1min-display): fingerprint of the algorithm settings that were shown.
+    var algorithmFingerprint: String?
+    /// Fork (libre-1min-display): "isf", "carbRatio" or "target" for `set_therapy_schedule`.
+    var therapyScheduleKind: String?
+    var therapySchedule: [RemoteTherapyEntry]?
+    var therapyFingerprint: String?
     var returnNotification: ReturnNotificationInfo?
 
     var apnsCollapseID: String {
@@ -84,6 +96,28 @@ struct CommandPayload: Encodable {
         case profile
         case scheduledSwitches = "scheduled_switches"
         case enabled
+        case basalSchedule = "basal_schedule"
+        case basalFingerprint = "basal_fingerprint"
+        case algorithmSettings = "algorithm_settings"
+        case algorithmFingerprint = "algorithm_fingerprint"
+        case therapyScheduleKind = "therapy_schedule_kind"
+        case therapySchedule = "therapy_schedule"
+        case therapyFingerprint = "therapy_fingerprint"
         case returnNotification = "return_notification"
     }
+}
+
+/// Fork (libre-1min-display): one basal rate for `set_basal_schedule`: start in
+/// minutes after midnight, rate in milliunits per hour (0.85 U/h = 850).
+struct RemoteBasalEntry: Codable, Equatable, Hashable {
+    var minutes: Int
+    var milliunits: Int
+}
+
+/// Fork (libre-1min-display): one ISF / carb ratio / target entry for
+/// `set_therapy_schedule`: start in minutes after midnight, value as text
+/// ("50", "12.5"); glucose always in mg/dL.
+struct RemoteTherapyEntry: Codable, Equatable, Hashable {
+    var minutes: Int
+    var value: String
 }
