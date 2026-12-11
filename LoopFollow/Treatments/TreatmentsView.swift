@@ -1174,7 +1174,7 @@ extension Treatment {
             type: .carb,
             date: date,
             title: carbs > 0 ? "\(Int(carbs))g" : "Meal",
-            subtitle: carbSubtitle(carbs: carbs, trioMeal: trioMeal),
+            subtitle: carbSubtitle(carbs: carbs, trioMeal: trioMeal, loopCarb: loopCarb),
             icon: "circle.fill",
             color: .orange,
             bgValue: bgValue,
@@ -1184,7 +1184,14 @@ extension Treatment {
     }
 
     /// "Carbs" for a carb entry, "Carbs • FPU" for a Trio FPU child, and the fat/protein grams for a Trio meal without carbs.
-    private static func carbSubtitle(carbs: Double, trioMeal: TrioMealTreatment?) -> String {
+    private static func carbSubtitle(carbs: Double, trioMeal: TrioMealTreatment?, loopCarb: LoopCarbTreatment? = nil) -> String {
+        // Fork (libre-1min-display): the meal name after the usual subtitle.
+        let base = baseCarbSubtitle(carbs: carbs, trioMeal: trioMeal)
+        guard trioMeal?.isFPUChild != true, let name = MealName.display(trioMeal: trioMeal, loopCarb: loopCarb) else { return base }
+        return base.isEmpty ? name : "\(base) • \(name)"
+    }
+
+    private static func baseCarbSubtitle(carbs: Double, trioMeal: TrioMealTreatment?) -> String {
         if trioMeal?.isFPUChild == true { return "Carbs • FPU" }
         guard carbs == 0, let trioMeal else { return "Carbs" }
         let parts = [

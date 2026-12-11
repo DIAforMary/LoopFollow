@@ -22,6 +22,7 @@ struct BGDisplayView: View {
     @ObservedObject var minuteReadingDisplay = Observable.shared.minuteReadingDisplay
     @ObservedObject var autoInsulinSuspend = Observable.shared.autoInsulinSuspendActive
     @ObservedObject var manualInsulinSuspend = Observable.shared.manualInsulinSuspendActive
+    @ObservedObject var pumpSiteChange = Observable.shared.pumpSiteChangeActive // Fork
 
     var onRefresh: (() -> Void)?
 
@@ -41,7 +42,9 @@ struct BGDisplayView: View {
                 // Fork (libre-1min-display): red bar while an insulin suspend
                 // runs (automatic first, else manual / pump suspend).
                 if snapshot == nil {
-                    if let suspend = autoInsulinSuspend.value {
+                    if let change = pumpSiteChange.value {
+                        pumpSiteChangeBar(start: change.start)
+                    } else if let suspend = autoInsulinSuspend.value {
                         insulinSuspendBar(title: "Automatic insulin suspend", start: suspend.start, end: nil)
                     } else if let suspend = manualInsulinSuspend.value {
                         insulinSuspendBar(title: "Manual insulin suspend", start: suspend.start, end: suspend.end)
@@ -201,6 +204,29 @@ struct BGDisplayView: View {
                 .monospacedDigit()
         }
         .padding(.bottom, 4)
+    }
+
+    /// Yellow "Pump site change" bar while the Omnipod pod is changed
+    /// (from Trio's deactivation until the new pod is active).
+    private func pumpSiteChangeBar(start: Date) -> some View {
+        HStack(spacing: 6) {
+            Image(systemName: "arrow.triangle.2.circlepath")
+            Text("Pump site change")
+                .fontWeight(.bold)
+            Text("since \(start.formatted(date: .omitted, time: .shortened))")
+                .opacity(0.85)
+        }
+        .font(.system(size: 15))
+        .foregroundColor(.black)
+        .lineLimit(1)
+        .minimumScaleFactor(0.6)
+        .padding(.vertical, 5)
+        .padding(.horizontal, 12)
+        .frame(maxWidth: .infinity)
+        .background(RoundedRectangle(cornerRadius: 8).fill(Color.yellow))
+        .padding(.horizontal, 8)
+        .padding(.vertical, 4)
+        .accessibilityElement(children: .combine)
     }
 
     /// Red insulin suspend bar: "Automatic insulin suspend" (until glucose is

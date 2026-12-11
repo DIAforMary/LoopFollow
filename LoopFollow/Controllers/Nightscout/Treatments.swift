@@ -148,15 +148,31 @@ extension MainViewController {
             notes: parsedNotes,
             tempBasalStarts: tempBasal.compactMap { NightscoutUtils.treatmentDate(from: $0) }
         )
+        // Fork (libre-1min-display): yellow "Pump site change" bar while the pod
+        // is changed; its pump suspend is not a manual insulin suspend.
+        let siteChanges = PumpSiteChange.intervals(
+            notes: parsedNotes,
+            siteChanges: pumpSiteChange.compactMap { NightscoutUtils.parseDate($0.created_at) },
+            now: Date()
+        )
+        if Observable.shared.pumpSiteChanges.value != siteChanges {
+            Observable.shared.pumpSiteChanges.value = siteChanges
+        }
+        let siteChangeActive = PumpSiteChange.active(siteChanges)
+        if Observable.shared.pumpSiteChangeActive.value != siteChangeActive {
+            Observable.shared.pumpSiteChangeActive.value = siteChangeActive
+        }
+        let manualSuspensions = PumpSiteChange.withoutSiteChanges(suspensions, intervals: siteChanges, now: Date())
+
         // Fork (libre-1min-display): red "Manual insulin suspend" bar and green
         // frame on the "Insulin Suspend" remote button.
-        let manual = ManualInsulinSuspend.active(notes: parsedNotes, pumpSuspensions: suspensions, now: Date())
+        let manual = ManualInsulinSuspend.active(notes: parsedNotes, pumpSuspensions: manualSuspensions, now: Date())
         if Observable.shared.manualInsulinSuspendActive.value != manual {
             Observable.shared.manualInsulinSuspendActive.value = manual
         }
         let manualBands = ManualInsulinSuspend.bands(
             notes: parsedNotes,
-            pumpSuspensions: suspensions,
+            pumpSuspensions: manualSuspensions,
             autoIntervals: Observable.shared.autoInsulinSuspends.value,
             now: Date()
         )

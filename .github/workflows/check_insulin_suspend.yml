@@ -63,6 +63,8 @@ jobs:
             -only-testing:Tests/RemoteBasalScheduleTests \
             -only-testing:Tests/RemoteAlgorithmSettingsTests \
             -only-testing:Tests/RemoteTherapyScheduleTests \
+            -only-testing:Tests/PumpSiteChangeTests \
+            -only-testing:Tests/MealNameTests \
             2>&1 | tee xcodebuild-test.log
 
       - name: Show errors

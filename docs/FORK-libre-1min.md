@@ -215,3 +215,16 @@ glucose values are shown in mmol/L when LoopFollow is set to mmol/L.
 
 Code: `Remote/TRC/BasicTherapyView.swift`, `Remote/TRC/RemoteTherapySchedule.swift`.
 Tests: `Tests/RemoteTherapyScheduleTests.swift`.
+
+## Pump site change (11 Dec 2026)
+
+- `PumpSiteChange` (`Controllers/Nightscout/Treatments/PumpSiteChange.swift`) reads Trio's notes `Pump site change started` / `Pump site change ended: …`. A "Site Change" treatment also ends a running change. Without an end note, the change ends after 12 h.
+- While a change runs: yellow "Pump site change · since …" bar on the main screen (before the red suspend bars), and a yellow band in the chart's suspend strip. The start/end notes are not drawn as note dots.
+- Pump suspends that start from 10 min before the change until its end belong to the pod change. They no longer produce the red "Manual insulin suspend" bar or band.
+- Tests: `PumpSiteChangeTests`.
+
+## Meal name (11 Dec 2026)
+
+- Remote → Meal has an optional "Meal name" field. It is sent as `meal_name` (trimmed, one line, max. 48 characters), and Trio stores it as `📡 <name>`.
+- The Treatments list shows the name after the subtitle (`Carbs • Pizza`); the chart's carb pill shows it as an extra line. Trio's `📡` marker is hidden. A Loop carb entry's food type is shown the same way.
+- Tests: `MealNameTests`.

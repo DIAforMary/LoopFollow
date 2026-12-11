@@ -96,6 +96,7 @@ class PushNotificationManager {
         fat: HKQuantity,
         bolusAmount: HKQuantity,
         scheduledTime: Date?,
+        mealName: String? = nil,
         completion: @escaping (Bool, String?) -> Void
     ) {
         func convertToOptionalInt(_ quantity: HKQuantity) -> Int? {
@@ -125,6 +126,7 @@ class PushNotificationManager {
             protein: proteinValue,
             fat: fatValue,
             scheduledTime: scheduledTimeInterval,
+            mealName: MealName.forCommand(mealName),
             returnNotification: ReturnNotificationInfo.loopFollow()
         )
         sendEncryptedCommand(payload: payload, completion: RemoteCommandRefresh.following(

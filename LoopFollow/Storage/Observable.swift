@@ -55,6 +55,9 @@ class Observable {
     /// now, see `ManualInsulinSuspend` (red bar, green frame on the remote button).
     var manualInsulinSuspendActive = ObservableValue<ManualInsulinSuspend.Interval?>(default: nil)
     var manualInsulinSuspends = ObservableValue<[ManualInsulinSuspend.Band]>(default: [])
+    /// Fork (libre-1min-display): Omnipod pod changes (yellow bar and band).
+    var pumpSiteChangeActive = ObservableValue<PumpSiteChange.Interval?>(default: nil)
+    var pumpSiteChanges = ObservableValue<[PumpSiteChange.Interval]>(default: [])
 
     var tempTarget = ObservableValue<HKQuantity?>(default: nil)
     var override = ObservableValue<String?>(default: nil)

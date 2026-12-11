@@ -318,6 +318,14 @@ final class BGChartModel: ObservableObject {
         static let carbShift: TimeInterval = 250
     }
 
+    /// Fork (libre-1min-display): "Carbs\n40g\nPizza\n12:00" (name line only if there is one).
+    static func carbPillText(grams: Int, name: String?, time: String) -> String {
+        var lines = ["Carbs", "\(grams)g"]
+        if let name, !name.isEmpty { lines.append(name) }
+        lines.append(time)
+        return lines.joined(separator: "\n")
+    }
+
     /// Nudges crowded treatments left so their symbols don't stack. The newest
     /// point in a run keeps its true time and earlier ones give way, never by
     /// more than `maxShift` — so a treatment is at most `maxShift` from where it
@@ -492,7 +500,11 @@ final class BGChartModel: ObservableObject {
                 value: $0.value,
                 sgv: Double($0.sgv),
                 label: label,
-                pillText: "Carbs\n\(grams)g\n\(pillTimeString(for: Date(timeIntervalSince1970: $0.date)))",
+                pillText: Self.carbPillText(
+                    grams: grams,
+                    name: MealName.display(trioMeal: $0.detail?.trioMeal, loopCarb: $0.detail?.loopCarb),
+                    time: pillTimeString(for: Date(timeIntervalSince1970: $0.date))
+                ),
                 detail: $0.detail
             )
         }, minGap: Spread.carbGap, maxShift: Spread.carbShift)
@@ -611,6 +623,19 @@ final class BGChartModel: ObservableObject {
                 label: "Manual insulin suspend",
                 pillText: "Manual insulin suspend\n\($0.reason)\n\(pillTimeString(for: $0.start))",
                 tint: .red
+            )
+        }
+        // Fork (libre-1min-display): yellow "Pump site change" band in the same strip.
+        overrides += Observable.shared.pumpSiteChanges.value.map {
+            let end = $0.end ?? suspendNow
+            return BandRect(
+                start: $0.start,
+                end: max(end, $0.start.addingTimeInterval(60)),
+                yBottom: maxBG - 47,
+                yTop: maxBG - 27,
+                label: "Pump site change",
+                pillText: "Pump site change\n\(pillTimeString(for: $0.start))",
+                tint: .yellow
             )
         }
         tempTargets = (showOtherTreatments ? vc.tempTargetGraphData : []).map {

@@ -11,6 +11,7 @@ struct MealView: View {
     @State private var protein = HKQuantity(unit: .gram(), doubleValue: 0.0)
     @State private var fat = HKQuantity(unit: .gram(), doubleValue: 0.0)
     @State private var bolusAmount = HKQuantity(unit: .internationalUnit(), doubleValue: 0.0)
+    @State private var mealName = "" // Fork (libre-1min-display)
 
     private let pushNotificationManager = PushNotificationManager()
 
@@ -110,6 +111,18 @@ struct MealView: View {
                             proteinFocused: $proteinFieldIsFocused,
                             onValidationError: handleValidationError
                         )
+
+                        // Fork (libre-1min-display): meal name, stored by Trio as the meal's note.
+                        HStack {
+                            Text("Meal name")
+                            TextField("optional", text: $mealName)
+                                .multilineTextAlignment(.trailing)
+                                .submitLabel(.done)
+                                .onChange(of: mealName) { _, newValue in
+                                    let limit = MealName.maximumLength - 2
+                                    if newValue.count > limit { mealName = String(newValue.prefix(limit)) }
+                                }
+                        }
 
                         if mealWithBolus.value {
                             HKQuantityInputView(
@@ -318,7 +331,8 @@ struct MealView: View {
             protein: protein,
             fat: fat,
             bolusAmount: bolusAmount,
-            scheduledTime: scheduledDate
+            scheduledTime: scheduledDate,
+            mealName: mealName
         ) { success, errorMessage in
             DispatchQueue.main.async {
                 isLoading = false
@@ -342,6 +356,7 @@ struct MealView: View {
                     carbs = HKQuantity(unit: .gram(), doubleValue: 0.0)
                     protein = HKQuantity(unit: .gram(), doubleValue: 0.0)
                     fat = HKQuantity(unit: .gram(), doubleValue: 0.0)
+                    mealName = ""
                     selectedTime = nil
                     isScheduling = false
                     alertType = .statusSuccess
