@@ -96,6 +96,7 @@ class PushNotificationManager {
         bolusAmount: HKQuantity,
         scheduledTime: Date?,
         origin: RemoteCommandOrigin,
+        mealName: String? = nil,
         completion: @escaping (Bool, String?) -> Void
     ) {
         func convertToOptionalInt(_ quantity: HKQuantity) -> Int? {
@@ -124,6 +125,7 @@ class PushNotificationManager {
             fat: fatValue,
             scheduledTime: scheduledTimeInterval,
             knownThroughID: origin.knownThroughID,
+            mealName: MealName.forCommand(mealName),
             returnNotification: ReturnNotificationInfo.loopFollow()
         )
         sendEncryptedCommand(payload: payload, completion: RemoteCommandRefresh.following(
@@ -161,6 +163,7 @@ class PushNotificationManager {
         fat: Int?,
         scheduledTime: TimeInterval?,
         knownThroughID: String?,
+        mealName: String? = nil,
         returnNotification: ReturnNotificationInfo?,
         now: Date = Date(),
         commandID: String = UUID().uuidString
@@ -176,6 +179,7 @@ class PushNotificationManager {
             scheduledTime: scheduledTime,
             commandID: commandID,
             knownThroughID: knownThroughID,
+            mealName: mealName,
             returnNotification: returnNotification
         )
     }

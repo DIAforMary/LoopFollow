@@ -66,6 +66,8 @@ struct CommandPayload: Encodable {
     var therapyScheduleKind: String?
     var therapySchedule: [RemoteTherapyEntry]?
     var therapyFingerprint: String?
+    /// Fork (libre-1min-display): meal name for `meal` (Trio stores it as the note).
+    var mealName: String?
     var returnNotification: ReturnNotificationInfo?
 
     var apnsCollapseID: String {
@@ -103,6 +105,7 @@ struct CommandPayload: Encodable {
         case therapyScheduleKind = "therapy_schedule_kind"
         case therapySchedule = "therapy_schedule"
         case therapyFingerprint = "therapy_fingerprint"
+        case mealName = "meal_name"
         case returnNotification = "return_notification"
     }
 }
