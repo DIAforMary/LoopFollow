@@ -316,6 +316,23 @@ final class BGChartModel: ObservableObject {
         static let carbShift: TimeInterval = 250
     }
 
+    /// Label above a carb dot: "40", "40 3h"; fork (libre-1min-display): plus
+    /// the shortened meal name on a second line ("40 3h\nPizza").
+    static func carbLabel(grams: Int, absorptionHours: Int?, mealName: String?) -> String {
+        var label = "\(grams)"
+        if let absorptionHours { label += " \(absorptionHours)h" }
+        if let name = MealName.chartName(mealName) { label += "\n\(name)" }
+        return label
+    }
+
+    /// Fork (libre-1min-display): "Carbs\n40g\nPizza\n12:00" (name line only if there is one).
+    static func carbPillText(grams: Int, name: String?, time: String) -> String {
+        var lines = ["Carbs", "\(grams)g"]
+        if let name, !name.isEmpty { lines.append(name) }
+        lines.append(time)
+        return lines.joined(separator: "\n")
+    }
+
     /// Nudges crowded treatments left so their symbols don't stack. The newest
     /// point in a run keeps its true time and earlier ones give way, never by
     /// more than `maxShift` — so a treatment is at most `maxShift` from where it
@@ -481,16 +498,22 @@ final class BGChartModel: ObservableObject {
         }
         carbs = Self.spread((showCarbs ? vc.carbData : []).map {
             let grams = Int($0.value)
-            var label = "\(grams)"
-            if $0.absorptionTime > 0, Storage.shared.showAbsorption.value {
-                label += " \($0.absorptionTime / 60)h"
-            }
+            let mealName = MealName.display(trioMeal: $0.detail?.trioMeal, loopCarb: $0.detail?.loopCarb)
+            let label = Self.carbLabel(
+                grams: grams,
+                absorptionHours: Storage.shared.showAbsorption.value && $0.absorptionTime > 0 ? $0.absorptionTime / 60 : nil,
+                mealName: Storage.shared.showMealNameOnChart.value ? mealName : nil
+            )
             return TreatmentPoint(
                 date: Date(timeIntervalSince1970: $0.date),
                 value: $0.value,
                 sgv: Double($0.sgv),
                 label: label,
-                pillText: "Carbs\n\(grams)g\n\(pillTimeString(for: Date(timeIntervalSince1970: $0.date)))",
+                pillText: Self.carbPillText(
+                    grams: grams,
+                    name: mealName,
+                    time: pillTimeString(for: Date(timeIntervalSince1970: $0.date))
+                ),
                 detail: $0.detail
             )
         }, minGap: Spread.carbGap, maxShift: Spread.carbShift)

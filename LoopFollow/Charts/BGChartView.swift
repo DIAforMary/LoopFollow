@@ -1610,6 +1610,7 @@ private struct BGChartCanvas: View, Equatable {
             .annotation(position: .top, alignment: .center) {
                 if !isSmall, Storage.shared.showValues.value {
                     Text(pt.label).font(.caption2).foregroundColor(.primary)
+                        .multilineTextAlignment(.center) // fork: meal name line
                 }
             }
         }
