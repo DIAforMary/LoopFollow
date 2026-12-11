@@ -228,3 +228,7 @@ Tests: `Tests/RemoteTherapyScheduleTests.swift`.
 - Remote → Meal has an optional "Meal name" field. It is sent as `meal_name` (trimmed, one line, max. 48 characters), and Trio stores it as `📡 <name>`.
 - The Treatments list shows the name after the subtitle (`Carbs • Pizza`); the chart's carb pill shows it as an extra line. Trio's `📡` marker is hidden. A Loop carb entry's food type is shown the same way.
 - Tests: `MealNameTests`.
+
+### Meal name on the main chart (11 Dec 2026, evening)
+
+The meal name is shown on a second line under the carb label above the dot ("40 3h" / "Pizza"). It is cut at 14 characters with "…"; the full name is in the tap pill. It can be switched off in Settings → Graph → Treatments → "Show Meal Name" (on by default; needs "Show Carb/Bolus Values"). Tests are in `MealNameTests`.
