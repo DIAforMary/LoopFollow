@@ -35,6 +35,17 @@ enum MealName {
         return text.isEmpty ? nil : text
     }
 
+    /// Longest meal name drawn under a carb dot on the main chart; longer
+    /// names are cut with "…" (the full name is in the tap pill).
+    static let chartLength = 14
+
+    /// Meal name as drawn under a carb dot: shortened to `chartLength`.
+    static func chartName(_ name: String?) -> String? {
+        guard let name = display(name) else { return nil }
+        let oneLine = name.components(separatedBy: .newlines).joined(separator: " ")
+        return oneLine.count > chartLength ? String(oneLine.prefix(chartLength - 1)) + "…" : oneLine
+    }
+
     /// Name of a carb entry in the Treatments list / chart.
     static func display(trioMeal: TrioMealTreatment?, loopCarb: LoopCarbTreatment?) -> String? {
         display(trioMeal?.note) ?? display(loopCarb?.foodType)

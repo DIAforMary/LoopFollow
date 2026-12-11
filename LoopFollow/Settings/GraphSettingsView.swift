@@ -8,6 +8,7 @@ struct GraphSettingsView: View {
     @ObservedObject private var showLines = Storage.shared.showLines
     @ObservedObject private var showValues = Storage.shared.showValues
     @ObservedObject private var showAbsorption = Storage.shared.showAbsorption
+    @ObservedObject private var showMealNameOnChart = Storage.shared.showMealNameOnChart
     @ObservedObject private var showDIALines = Storage.shared.showDIALines
     @ObservedObject private var show30MinLine = Storage.shared.show30MinLine
     @ObservedObject private var show90MinLine = Storage.shared.show90MinLine
@@ -69,6 +70,8 @@ struct GraphSettingsView: View {
                         .onChange(of: showValues.value) { _ in markDirty() }
                     Toggle("Show Carb Absorption", isOn: $showAbsorption.value)
                         .onChange(of: showAbsorption.value) { _ in markDirty() }
+                    Toggle("Show Meal Name", isOn: $showMealNameOnChart.value)
+                        .onChange(of: showMealNameOnChart.value) { _ in markDirty() }
                     Toggle("Treatments on Small Graph",
                            isOn: $smallGraphTreatments.value)
                         .onChange(of: smallGraphTreatments.value) { _ in markDirty() }

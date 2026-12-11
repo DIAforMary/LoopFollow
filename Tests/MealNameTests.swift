@@ -214,4 +214,44 @@ struct MealNameTests {
         #expect(MealName.maximumLength == 50)
         #expect(MealName.remoteMarker == "📡")
     }
+
+    // MARK: Meal name on the dashboard chart
+
+    @Test("Chart label: grams only, with absorption, with meal name")
+    func carbLabel() {
+        #expect(BGChartModel.carbLabel(grams: 40, absorptionHours: nil, mealName: nil) == "40")
+        #expect(BGChartModel.carbLabel(grams: 40, absorptionHours: 3, mealName: nil) == "40 3h")
+        #expect(BGChartModel.carbLabel(grams: 40, absorptionHours: nil, mealName: "Pizza") == "40\nPizza")
+        #expect(BGChartModel.carbLabel(grams: 40, absorptionHours: 3, mealName: "📡 Pizza") == "40 3h\nPizza")
+    }
+
+    @Test("Chart label: blank or marker-only name adds no line")
+    func carbLabelBlank() {
+        #expect(BGChartModel.carbLabel(grams: 25, absorptionHours: nil, mealName: "") == "25")
+        #expect(BGChartModel.carbLabel(grams: 25, absorptionHours: nil, mealName: "   ") == "25")
+        #expect(BGChartModel.carbLabel(grams: 25, absorptionHours: nil, mealName: "📡") == "25")
+    }
+
+    @Test("Chart name: cut at 14 characters with …, exactly 14 kept")
+    func chartName() {
+        #expect(MealName.chartLength == 14)
+        #expect(MealName.chartName("Pizza Margherita") == "Pizza Margher…")
+        #expect(MealName.chartName("Pizza Margher…")?.count == 14)
+        #expect(MealName.chartName("12345678901234") == "12345678901234")
+        #expect(MealName.chartName("2× Pizza, Apple") == "2× Pizza, App…")
+        #expect(MealName.chartName("🍕🍕🍕") == "🍕🍕🍕")
+        #expect(MealName.chartName(nil) == nil)
+    }
+
+    @Test("Chart name: line breaks become spaces (one line under the dot)")
+    func chartNameOneLine() {
+        #expect(MealName.chartName("Pizza\nSalad") == "Pizza Salad")
+    }
+
+    @Test("Chart label from a Trio carb treatment shows its preset name")
+    func carbLabelFromTreatment() {
+        let entry = Treatment.historyEntries(from: trioEntry(notes: "2× Pizza"), date: 100) { 120 }
+        let name = MealName.display(trioMeal: entry.carb?.trioMeal, loopCarb: entry.carb?.loopCarb)
+        #expect(BGChartModel.carbLabel(grams: 40, absorptionHours: nil, mealName: name) == "40\n2× Pizza")
+    }
 }

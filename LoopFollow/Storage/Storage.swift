@@ -138,6 +138,8 @@ class Storage {
     var showLines = StorageValue<Bool>(key: "showLines", defaultValue: true)
     var showValues = StorageValue<Bool>(key: "showValues", defaultValue: true)
     var showAbsorption = StorageValue<Bool>(key: "showAbsorption", defaultValue: true)
+    /// Fork (libre-1min-display): meal name under the carb dot on the main chart.
+    var showMealNameOnChart = StorageValue<Bool>(key: "showMealNameOnChart", defaultValue: true)
     var showDIALines = StorageValue<Bool>(key: "showDIAMarkers", defaultValue: true)
     var show30MinLine = StorageValue<Bool>(key: "show30MinLine", defaultValue: false)
     var show90MinLine = StorageValue<Bool>(key: "show90MinLine", defaultValue: false)
