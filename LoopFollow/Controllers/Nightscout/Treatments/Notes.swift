@@ -34,6 +34,8 @@ extension MainViewController {
                 // Fork (libre-1min-display): Trio's old "Automatic insulin suspend
                 // paused: manual bolus …" notes are not shown as dots.
                 if thisNote.hasPrefix("Automatic insulin suspend paused") { continue }
+                // Pod change start/end: shown as the yellow bar and band.
+                if PumpSiteChange.isMarker(thisNote) { continue }
                 if thisNote == PumpSuspension.suspendNote || thisNote == PumpSuspension.resumeNote,
                    briefPumpNotes.contains(parsedDate) { continue }
 
