@@ -611,6 +611,19 @@ final class BGChartModel: ObservableObject {
                 tint: .red
             )
         }
+        // Fork (libre-1min-display): yellow "Pump site change" band in the same strip.
+        overrides += Observable.shared.pumpSiteChanges.value.map {
+            let end = $0.end ?? suspendNow
+            return BandRect(
+                start: $0.start,
+                end: max(end, $0.start.addingTimeInterval(60)),
+                yBottom: maxBG - 47,
+                yTop: maxBG - 27,
+                label: "Pump site change",
+                pillText: "Pump site change\n\(pillTimeString(for: $0.start))",
+                tint: .yellow
+            )
+        }
         tempTargets = (showOtherTreatments ? vc.tempTargetGraphData : []).map {
             let target = $0.correctionRange.first.map { String($0) } ?? ""
             // Temp targets render at the BG level they target (±5 mg/dL);
