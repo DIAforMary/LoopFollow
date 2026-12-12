@@ -164,6 +164,29 @@ class PushNotificationManager {
         sendEncryptedCommand(payload: payload, completion: completion)
     }
 
+    /// Fork (libre-1min-display): glucose limit of Trio's automatic insulin
+    /// suspend: fixed (`threshold`, mg/dL) and/or by time of day (`schedule`,
+    /// empty = remove it). Checked here first; Trio checks again.
+    func sendAutoInsulinPauseLimitPushNotification(
+        threshold: Int?,
+        schedule: [RemoteThresholdEntry]?,
+        completion: @escaping (Bool, String?) -> Void
+    ) {
+        if let problem = RemoteAutoSuspendLimit.commandProblem(threshold: threshold, schedule: schedule) {
+            completion(false, problem)
+            return
+        }
+        let payload = CommandPayload(
+            user: user,
+            commandType: .setAutoInsulinPause,
+            timestamp: Date().timeIntervalSince1970,
+            autoThreshold: threshold,
+            autoThresholdSchedule: schedule,
+            returnNotification: ReturnNotificationInfo.loopFollow()
+        )
+        sendEncryptedCommand(payload: payload, completion: completion)
+    }
+
     /// Fork (libre-1min-display): replaces Trio's basal rates. `fingerprint` is
     /// the one of the rates the user started editing from; Trio refuses the
     /// command if its rates have changed since.
