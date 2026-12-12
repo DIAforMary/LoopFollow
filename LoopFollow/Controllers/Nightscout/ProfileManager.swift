@@ -28,6 +28,9 @@ final class ProfileManager {
     /// Fork (libre-1min-display): Trio's ISF / carb ratio / target schedules and fingerprints.
     var trioTherapySchedules: [String: [RemoteTherapyEntry]] = [:]
     var trioTherapyFingerprints: [String: String] = [:]
+    /// Fork (libre-1min-display): Trio's automatic insulin suspend settings.
+    var trioAutoInsulinSuspend: [String: Int]?
+    var trioAutoInsulinSuspendSchedule: [RemoteThresholdEntry]?
 
     // MARK: - Nested Structures
 
@@ -79,6 +82,8 @@ final class ProfileManager {
         trioAlgorithmFingerprint = profileData.trioAlgorithmFingerprint
         trioTherapySchedules = profileData.trioTherapySchedules ?? [:]
         trioTherapyFingerprints = profileData.trioTherapyFingerprints ?? [:]
+        trioAutoInsulinSuspend = profileData.trioAutoInsulinSuspend
+        trioAutoInsulinSuspendSchedule = profileData.trioAutoInsulinSuspendSchedule
 
         timezone = getTimeZone(from: store.timezone)
 
@@ -282,6 +287,8 @@ final class ProfileManager {
         trioAlgorithmFingerprint = nil
         trioTherapySchedules = [:]
         trioTherapyFingerprints = [:]
+        trioAutoInsulinSuspend = nil
+        trioAutoInsulinSuspendSchedule = nil
         Observable.shared.loopProfiles.set(nil)
     }
 }

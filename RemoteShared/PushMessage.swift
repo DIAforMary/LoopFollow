@@ -47,6 +47,10 @@ struct CommandPayload: Encodable {
     var mealID: String?
     /// Fork (libre-1min-display): on/off for `set_auto_insulin_pause`.
     var enabled: Bool?
+    /// Fork (libre-1min-display): automatic insulin suspend limit (mg/dL) and
+    /// limit by time of day (empty = remove it) for `set_auto_insulin_pause`.
+    var autoThreshold: Int?
+    var autoThresholdSchedule: [RemoteThresholdEntry]?
     /// Fork (libre-1min-display): new basal rates for `set_basal_schedule`.
     var basalSchedule: [RemoteBasalEntry]?
     /// Fork (libre-1min-display): fingerprint of the basal rates that were edited.
@@ -85,6 +89,8 @@ struct CommandPayload: Encodable {
         case commandID = "command_id"
         case mealID = "meal_id"
         case enabled
+        case autoThreshold = "auto_threshold"
+        case autoThresholdSchedule = "auto_threshold_schedule"
         case basalSchedule = "basal_schedule"
         case basalFingerprint = "basal_fingerprint"
         case algorithmSettings = "algorithm_settings"
@@ -95,6 +101,13 @@ struct CommandPayload: Encodable {
         case mealName = "meal_name"
         case returnNotification = "return_notification"
     }
+}
+
+/// Fork (libre-1min-display): one row of Trio's automatic insulin suspend
+/// limit schedule: from `minutes` after midnight, `mgdl`.
+struct RemoteThresholdEntry: Codable, Equatable, Hashable {
+    var minutes: Int
+    var mgdl: Int
 }
 
 /// Fork (libre-1min-display): one basal rate for `set_basal_schedule`: start in
