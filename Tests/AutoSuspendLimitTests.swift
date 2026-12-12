@@ -8,7 +8,7 @@ import Testing
 /// Fork (libre-1min-display): glucose limit of Trio's automatic insulin
 /// suspend, fixed or by time of day, sent from Remote → Insulin Suspend.
 struct AutoSuspendLimitTests {
-    private typealias E = RemoteThresholdEntry
+    typealias E = RemoteThresholdEntry
     private let day = [E(minutes: 0, mgdl: 75), E(minutes: 360, mgdl: 85), E(minutes: 1320, mgdl: 70)]
 
     private var utc: Calendar {
