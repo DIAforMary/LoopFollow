@@ -232,3 +232,12 @@ Tests: `Tests/RemoteTherapyScheduleTests.swift`.
 ### Meal name on the main chart (11 Dec 2026, evening)
 
 The meal name is shown on a second line under the carb label above the dot ("40 3h" / "Pizza"). It is cut at 14 characters with "…"; the full name is in the tap pill. It can be switched off in Settings → Graph → Treatments → "Show Meal Name" (on by default; needs "Show Carb/Bolus Values"). Tests are in `MealNameTests`.
+
+## Automatic insulin suspend limit (12 Dec 2026)
+
+Remote → Insulin Suspend → Automatic Insulin Suspend:
+- shows Trio's state from its Nightscout profile ("On · ≤ 80 mg/dL", or "… now (by time of day)");
+- "Limit" (60–100 mg/dL) + "Send Limit" (hidden while a schedule is set);
+- "Limit by Time of Day" editor (half-hour rows, Send to Trio, "Use One Limit All Day").
+
+Sent as `set_auto_insulin_pause` with `auto_threshold` / `auto_threshold_schedule` (`RemoteAutoSuspendLimit.swift`). Tests: `AutoSuspendLimitTests`.
