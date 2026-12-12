@@ -250,3 +250,17 @@ LoopFollow loads Trio's profile only every 10–30 min, so after "Send to Trio" 
 - the editor is a sheet with one alert instead of two.
 
 Logic: `RemoteAutoSuspendLimit.Editor`, `Pending`, `displayState` (tests: `AutoSuspendLimitEditorTests`).
+
+## Update to LoopFollow 9.0.0 (12 Dec 2026)
+
+`main` (= loopandlearn/LoopFollow 9.0.0, 83 commits) merged into the test branch via fork PR #4. Conflicts were resolved by keeping both sides:
+
+| File | Upstream 9.0.0 | Fork, kept |
+|---|---|---|
+| `TRCCommandType.swift` | profile commands (switch/save/delete profile, scheduled switches) | insulin suspend, auto suspend, basal/algorithm/therapy commands |
+| `PushMessage.swift` | `knownThroughID`, profile fields | fork payload fields (incl. `meal_name`, auto suspend limit) |
+| `PushNotificationManager.swift` | `mealPayload` / `bolusPayload` with command id + `knownThroughID` | `mealName` added to `mealPayload`; all fork send functions |
+| `MealView.swift` | `origin:` parameter | meal name field |
+| `TrioRemoteControlView.swift` | "Profiles" button (when Trio supports it) | "Insulin Suspend", "Therapy Settings" buttons |
+| `NSProfile.swift` | custom lenient `init(from:)`, new fields | fork profile fields, now decoded in that init |
+| `ProfileManager.swift` | `therapyProfiles` (was `loopProfiles`) | reset of fork fields |

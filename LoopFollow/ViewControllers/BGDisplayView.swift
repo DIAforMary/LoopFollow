@@ -36,8 +36,11 @@ struct BGDisplayView: View {
 
         ScrollView {
             VStack(spacing: 0) {
-                Text(serverText.value)
-                    .font(.system(size: 13))
+                HStack(spacing: 4) {
+                    HubIndicator()
+                    Text(serverText.value)
+                }
+                .font(.system(size: 13))
 
                 // Fork (libre-1min-display): red bar while an insulin suspend
                 // runs (automatic first, else manual / pump suspend).
