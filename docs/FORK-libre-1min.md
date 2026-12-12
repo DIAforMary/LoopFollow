@@ -241,3 +241,12 @@ Remote → Insulin Suspend → Automatic Insulin Suspend:
 - "Limit by Time of Day" editor (half-hour rows, Send to Trio, "Use One Limit All Day").
 
 Sent as `set_auto_insulin_pause` with `auto_threshold` / `auto_threshold_schedule` (`RemoteAutoSuspendLimit.swift`). Tests: `AutoSuspendLimitTests`.
+
+### Fix: sent limit schedule looked unsaved (12 Dec 2026)
+
+LoopFollow loads Trio's profile only every 10–30 min, so after "Send to Trio" the screen showed the old limits. Now:
+- the sent values are shown at once ("Sent at 08:10 – waiting for Trio to confirm", max. 15 min, then a warning);
+- the profile is reloaded 20 s, 75 s and 3 min after sending;
+- the editor is a sheet with one alert instead of two.
+
+Logic: `RemoteAutoSuspendLimit.Editor`, `Pending`, `displayState` (tests: `AutoSuspendLimitEditorTests`).
