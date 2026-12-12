@@ -23,6 +23,12 @@ struct InsulinPauseView: View {
     @State private var alertType: AlertType?
     @State private var statusMessage: String?
     @State private var isLoading = false
+    /// Fork: fixed limit to send (starts at Trio's current limit).
+    @State private var autoLimit = RemoteAutoSuspendLimit.currentTrioState?.thresholdMgdl ?? RemoteAutoSuspendLimit.defaultMgdl
+    @State private var showScheduleEditor = false
+    /// Redraws Trio's limit state (loaded from the Nightscout profile in the background).
+    @State private var refreshTick = 0
+    private let refreshTimer = Timer.publish(every: 15, on: .main, in: .common).autoconnect()
 
     /// Last on/off command sent from this phone (Trio's confirmation is the
     /// authoritative answer).
@@ -34,6 +40,7 @@ struct InsulinPauseView: View {
         case confirmResume
         case confirmAutoOn
         case confirmAutoOff
+        case confirmLimit
         case statusSuccess
         case statusFailure
     }
@@ -71,8 +78,55 @@ struct InsulinPauseView: View {
 
                         Section(
                             header: Text("Automatic Insulin Suspend"),
-                            footer: Text("When switched on in Trio, Trio suspends insulin if two minute readings in a row are at or below 80 mg/dL (limit and an optional IOB minimum set in Trio). There is no fixed time: insulin resumes at the first reading at or above the same limit (80 mg/dL). While it runs, a red \"Automatic insulin suspend\" bar is shown on the main screen. Switch it off here if you don't want it. A running suspend is ended with \"Resume Insulin Now\".")
+                            footer: Text("When switched on, Trio suspends insulin if two minute readings in a row are at or below the limit (fixed, or by time of day; an optional IOB minimum is set in Trio). There is no fixed time: insulin resumes at the first reading at or above the limit it started with. While it runs, a red \"Automatic insulin suspend\" bar is shown on the main screen. A running suspend is ended with \"Resume Insulin Now\".")
                         ) {
+                            HStack {
+                                Text("Trio")
+                                Spacer()
+                                Text(RemoteAutoSuspendLimit.statusText(RemoteAutoSuspendLimit.currentTrioState))
+                                    .foregroundColor(.secondary)
+                                    .id(refreshTick)
+                            }
+                            .font(.footnote)
+                            if let note = RemoteAutoSuspendLimit.currentNote {
+                                Text(note).font(.footnote).foregroundColor(.secondary).id(refreshTick)
+                            }
+                            if RemoteAutoSuspendLimit.currentTrioState?.schedule == nil {
+                                Stepper(value: $autoLimit, in: RemoteAutoSuspendLimit.range) {
+                                    HStack {
+                                        Text("Limit")
+                                        Spacer()
+                                        Text("≤ \(autoLimit) mg/dL").foregroundColor(.secondary)
+                                    }
+                                }
+                                Button {
+                                    alertType = .confirmLimit
+                                    showAlert = true
+                                } label: {
+                                    HStack {
+                                        Text("Send Limit")
+                                        Spacer()
+                                        Image(systemName: "arrow.up.circle")
+                                            .font(.title2)
+                                    }
+                                }
+                                .disabled(isLoading)
+                            }
+                            Button {
+                                showScheduleEditor = true
+                            } label: {
+                                HStack {
+                                    Text("Limit by Time of Day").foregroundColor(.primary)
+                                    Spacer()
+                                    Text(RemoteAutoSuspendLimit.currentTrioState?.schedule == nil ? "Off" : "On")
+                                        .foregroundColor(.secondary)
+                                        .id(refreshTick)
+                                    Image(systemName: "chevron.right").font(.footnote).foregroundColor(.secondary)
+                                }
+                            }
+                            .sheet(isPresented: $showScheduleEditor, onDismiss: { refreshTick += 1 }) {
+                                AutoSuspendLimitScheduleView()
+                            }
                             Button {
                                 alertType = .confirmAutoOff
                                 showAlert = true
@@ -133,6 +187,7 @@ struct InsulinPauseView: View {
             }
             .navigationTitle("Insulin Suspend")
             .navigationBarTitleDisplayMode(.inline)
+            .onReceive(refreshTimer) { _ in refreshTick += 1 }
             .alert(isPresented: $showAlert) {
                 switch alertType {
                 case .confirmPause:
@@ -161,6 +216,13 @@ struct InsulinPauseView: View {
                         title: Text("Turn Automatic Suspend Off?"),
                         message: Text("Trio will no longer suspend insulin on its own. A suspend that is already running continues until the first reading at or above the limit or until you resume insulin."),
                         primaryButton: .destructive(Text("Turn Off"), action: { sendAuto(enabled: false) }),
+                        secondaryButton: .cancel()
+                    )
+                case .confirmLimit:
+                    return Alert(
+                        title: Text("Send Limit?"),
+                        message: Text("Trio will start the automatic suspend at two readings in a row at or below \(autoLimit) mg/dL and resume at the first reading at or above it."),
+                        primaryButton: .default(Text("Send"), action: sendLimit),
                         secondaryButton: .cancel()
                     )
                 case .statusSuccess:
@@ -212,6 +274,18 @@ struct InsulinPauseView: View {
                     autoLastSentDate = Date().timeIntervalSince1970
                 }
                 handleResult(success: success, errorMessage: errorMessage, what: "automatic insulin suspend \(enabled ? "on" : "off")")
+            }
+        }
+    }
+
+    private func sendLimit() {
+        isLoading = true
+        let limit = autoLimit
+        pushNotificationManager.sendAutoInsulinPauseLimitPushNotification(threshold: limit, schedule: nil) { success, errorMessage in
+            DispatchQueue.main.async {
+                if success { RemoteAutoSuspendLimit.didSend(threshold: limit, schedule: nil) }
+                refreshTick += 1
+                handleResult(success: success, errorMessage: errorMessage, what: "automatic insulin suspend limit \(limit) mg/dL")
             }
         }
     }
