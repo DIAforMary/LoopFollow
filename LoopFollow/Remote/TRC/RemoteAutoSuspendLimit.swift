@@ -159,7 +159,7 @@ struct AutoSuspendLimitScheduleView: View {
                         }
                     }
                 }
-                .onDelete { offsets in rows.remove(atOffsets: offsets.filter { $0 > 0 }) }
+                .onDelete { offsets in rows.remove(atOffsets: IndexSet(offsets.filter { $0 > 0 })) }
                 Button("Add") {
                     if let next = RemoteAutoSuspendLimit.nextEntry(after: rows, fallbackMgdl: RemoteAutoSuspendLimit.defaultMgdl) {
                         rows.append(next)
