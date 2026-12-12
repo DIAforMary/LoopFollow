@@ -25,6 +25,10 @@ struct InsulinPauseView: View {
     @State private var isLoading = false
     /// Fork: fixed limit to send (starts at Trio's current limit).
     @State private var autoLimit = RemoteAutoSuspendLimit.currentTrioState?.thresholdMgdl ?? RemoteAutoSuspendLimit.defaultMgdl
+    @State private var showScheduleEditor = false
+    /// Redraws Trio's limit state (loaded from the Nightscout profile in the background).
+    @State private var refreshTick = 0
+    private let refreshTimer = Timer.publish(every: 15, on: .main, in: .common).autoconnect()
 
     /// Last on/off command sent from this phone (Trio's confirmation is the
     /// authoritative answer).
@@ -81,8 +85,12 @@ struct InsulinPauseView: View {
                                 Spacer()
                                 Text(RemoteAutoSuspendLimit.statusText(RemoteAutoSuspendLimit.currentTrioState))
                                     .foregroundColor(.secondary)
+                                    .id(refreshTick)
                             }
                             .font(.footnote)
+                            if let note = RemoteAutoSuspendLimit.currentNote {
+                                Text(note).font(.footnote).foregroundColor(.secondary).id(refreshTick)
+                            }
                             if RemoteAutoSuspendLimit.currentTrioState?.schedule == nil {
                                 Stepper(value: $autoLimit, in: RemoteAutoSuspendLimit.range) {
                                     HStack {
@@ -104,13 +112,20 @@ struct InsulinPauseView: View {
                                 }
                                 .disabled(isLoading)
                             }
-                            NavigationLink(destination: AutoSuspendLimitScheduleView()) {
+                            Button {
+                                showScheduleEditor = true
+                            } label: {
                                 HStack {
-                                    Text("Limit by Time of Day")
+                                    Text("Limit by Time of Day").foregroundColor(.primary)
                                     Spacer()
                                     Text(RemoteAutoSuspendLimit.currentTrioState?.schedule == nil ? "Off" : "On")
                                         .foregroundColor(.secondary)
+                                        .id(refreshTick)
+                                    Image(systemName: "chevron.right").font(.footnote).foregroundColor(.secondary)
                                 }
+                            }
+                            .sheet(isPresented: $showScheduleEditor, onDismiss: { refreshTick += 1 }) {
+                                AutoSuspendLimitScheduleView()
                             }
                             Button {
                                 alertType = .confirmAutoOff
@@ -172,6 +187,7 @@ struct InsulinPauseView: View {
             }
             .navigationTitle("Insulin Suspend")
             .navigationBarTitleDisplayMode(.inline)
+            .onReceive(refreshTimer) { _ in refreshTick += 1 }
             .alert(isPresented: $showAlert) {
                 switch alertType {
                 case .confirmPause:
@@ -267,6 +283,8 @@ struct InsulinPauseView: View {
         let limit = autoLimit
         pushNotificationManager.sendAutoInsulinPauseLimitPushNotification(threshold: limit, schedule: nil) { success, errorMessage in
             DispatchQueue.main.async {
+                if success { RemoteAutoSuspendLimit.didSend(threshold: limit, schedule: nil) }
+                refreshTick += 1
                 handleResult(success: success, errorMessage: errorMessage, what: "automatic insulin suspend limit \(limit) mg/dL")
             }
         }
