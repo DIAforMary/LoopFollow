@@ -25,13 +25,13 @@ struct AutoSuspendLimitTests {
 
     @Test("Range and steps match the Trio test branch")
     func constants() {
-        #expect(RemoteAutoSuspendLimit.range == 60 ... 100)
+        #expect(RemoteAutoSuspendLimit.range == 60 ... 140)
         #expect(RemoteAutoSuspendLimit.stepMinutes == 30)
         #expect(RemoteAutoSuspendLimit.maximumEntries == 48)
         #expect(RemoteAutoSuspendLimit.defaultMgdl == 80)
     }
 
-    @Test("Fixed limit: 60 and 100 allowed, 59 and 101 not", arguments: [(60, true), (80, true), (100, true), (59, false), (101, false), (0, false)])
+    @Test("Fixed limit: 60 to 140 allowed, 59 and 141 not", arguments: [(60, true), (80, true), (100, true), (101, true), (120, true), (140, true), (59, false), (141, false), (0, false)])
     func fixedLimit(value: Int, ok: Bool) {
         #expect((RemoteAutoSuspendLimit.problem(threshold: value) == nil) == ok)
     }
@@ -49,7 +49,7 @@ struct AutoSuspendLimitTests {
         ([E(minutes: 0, mgdl: 80), E(minutes: 45, mgdl: 80)], "full or half hours"),
         ([E(minutes: 0, mgdl: 80), E(minutes: 1440, mgdl: 80)], "full or half hours"),
         ([E(minutes: 0, mgdl: 80), E(minutes: 360, mgdl: 80), E(minutes: 360, mgdl: 85)], "in order"),
-        ([E(minutes: 0, mgdl: 80), E(minutes: 60, mgdl: 101)], "Limit 101 mg/dL at 01:00 is outside 60–100 mg/dL."),
+        ([E(minutes: 0, mgdl: 80), E(minutes: 60, mgdl: 141)], "Limit 141 mg/dL at 01:00 is outside 60–140 mg/dL."),
     ])
     func invalidSchedules(schedule: [E], expected: String) {
         #expect(RemoteAutoSuspendLimit.problem(schedule)?.contains(expected) == true)
@@ -69,7 +69,7 @@ struct AutoSuspendLimitTests {
         #expect(RemoteAutoSuspendLimit.commandProblem(threshold: 75, schedule: nil) == nil)
         #expect(RemoteAutoSuspendLimit.commandProblem(threshold: nil, schedule: day) == nil)
         #expect(RemoteAutoSuspendLimit.commandProblem(threshold: nil, schedule: []) == nil) // remove schedule
-        #expect(RemoteAutoSuspendLimit.commandProblem(threshold: 120, schedule: nil) != nil)
+        #expect(RemoteAutoSuspendLimit.commandProblem(threshold: 150, schedule: nil) != nil)
         #expect(RemoteAutoSuspendLimit.commandProblem(threshold: nil, schedule: [E(minutes: 30, mgdl: 80)]) != nil)
     }
 
@@ -196,4 +196,21 @@ struct AutoSuspendLimitTests {
         ]
         #expect(AutoInsulinSuspend.intervals(notes: notes, tempBasalStarts: [], now: at(13)).isEmpty)
     }
+
+    // MARK: Range 60–140 mg/dL
+
+    @Test("Schedules with limits above 100 are valid")
+    func highSchedule() {
+        #expect(RemoteAutoSuspendLimit.problem([E(minutes: 0, mgdl: 110), E(minutes: 1320, mgdl: 140)]) == nil)
+        #expect(RemoteAutoSuspendLimit.commandProblem(threshold: 140, schedule: nil) == nil)
+        #expect(RemoteAutoSuspendLimit.commandProblem(threshold: 141, schedule: nil) == "The limit must be 60–140 mg/dL.")
+    }
+
+    @Test("Trio state with a limit above 100 is shown as is")
+    func highStatus() {
+        let state = RemoteAutoSuspendLimit.TrioState(values: ["enabled": 1, "thresholdMgdl": 130], schedule: nil)
+        #expect(RemoteAutoSuspendLimit.statusText(state, now: at(12), calendar: utc) == "On · ≤ 130 mg/dL")
+        #expect(RemoteAutoSuspendLimit.initialRows(state) == [E(minutes: 0, mgdl: 130)])
+    }
 }
+
