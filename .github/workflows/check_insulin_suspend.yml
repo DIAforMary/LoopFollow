@@ -69,6 +69,7 @@ jobs:
             -only-testing:Tests/PumpSiteChangeTests \
             -only-testing:Tests/MealNameTests \
             -only-testing:Tests/AutoSuspendLimitTests \
+            -only-testing:Tests/AutoSuspendLimitEditorTests \
             2>&1 | tee xcodebuild-test.log
 
       - name: Show errors

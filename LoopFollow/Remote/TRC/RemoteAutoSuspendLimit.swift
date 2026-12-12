@@ -19,6 +19,12 @@ enum RemoteAutoSuspendLimit {
         var thresholdMgdl: Int
         var schedule: [RemoteThresholdEntry]?
 
+        init(enabled: Bool, thresholdMgdl: Int, schedule: [RemoteThresholdEntry]?) {
+            self.enabled = enabled
+            self.thresholdMgdl = thresholdMgdl
+            self.schedule = (schedule?.isEmpty ?? true) ? nil : schedule
+        }
+
         init?(values: [String: Int]?, schedule: [RemoteThresholdEntry]?) {
             guard let values, let threshold = values["thresholdMgdl"] else { return nil }
             enabled = values["enabled"] == 1
@@ -115,102 +121,260 @@ enum RemoteAutoSuspendLimit {
         schedule.map { "\(timeText($0.minutes)) \($0.mgdl)" }.joined(separator: " · ") + " mg/dL"
     }
 
+    // MARK: Sent but not yet confirmed
+
+    /// A limit change sent to Trio. LoopFollow reads Trio's settings from its
+    /// Nightscout profile, which it normally loads only every 10–30 min, so
+    /// until Trio's profile shows the change, the sent values are shown.
+    struct Pending: Equatable {
+        var sentAt: Date
+        var threshold: Int?
+        /// `[]` = schedule removed.
+        var schedule: [RemoteThresholdEntry]?
+    }
+
+    /// How long sent values are shown while Trio's profile does not show them.
+    static let pendingTimeout: TimeInterval = 15 * 60
+
+    /// Whether Trio's state already shows the sent change.
+    static func isConfirmed(_ pending: Pending, by trio: TrioState?) -> Bool {
+        guard let trio else { return false }
+        if let threshold = pending.threshold, trio.thresholdMgdl != threshold { return false }
+        if let schedule = pending.schedule {
+            if schedule.isEmpty { return trio.schedule == nil }
+            return trio.schedule == schedule
+        }
+        return true
+    }
+
+    /// Trio's state with a not yet confirmed change applied (for up to 15 min),
+    /// plus a line saying so; after that the line says Trio has not confirmed.
+    static func displayState(trio: TrioState?, pending: Pending?, now: Date = Date()) -> (state: TrioState?, note: String?) {
+        guard let pending, !isConfirmed(pending, by: trio) else { return (trio, nil) }
+        let time = timeOfDay(pending.sentAt)
+        guard now.timeIntervalSince(pending.sentAt) < pendingTimeout else {
+            return (trio, "Trio has not confirmed the change sent at \(time). Check Trio or send again.")
+        }
+        var state = trio ?? TrioState(enabled: false, thresholdMgdl: pending.threshold ?? defaultMgdl, schedule: nil)
+        if let threshold = pending.threshold { state.thresholdMgdl = threshold }
+        if let schedule = pending.schedule { state.schedule = schedule.isEmpty ? nil : schedule }
+        return (state, "Sent at \(time) – waiting for Trio to confirm")
+    }
+
+    static func timeOfDay(_ date: Date) -> String {
+        let formatter = DateFormatter()
+        formatter.dateFormat = "HH:mm"
+        return formatter.string(from: date)
+    }
+
+    /// The last change sent from this phone (kept while the app runs).
+    static var pending: Pending?
+
     static var currentTrioState: TrioState? {
+        displayState(trio: profileTrioState, pending: pending).state
+    }
+
+    static var currentNote: String? {
+        displayState(trio: profileTrioState, pending: pending).note
+    }
+
+    static var profileTrioState: TrioState? {
         TrioState(
             values: ProfileManager.shared.trioAutoInsulinSuspend,
             schedule: ProfileManager.shared.trioAutoInsulinSuspendSchedule
         )
     }
+
+    /// After a successful send: remember it and load Trio's profile again
+    /// soon (Trio uploads it right after applying the change).
+    static func didSend(threshold: Int?, schedule: [RemoteThresholdEntry]?) {
+        pending = Pending(sentAt: Date(), threshold: threshold, schedule: schedule)
+        for delay in [20.0, 75.0, 180.0] {
+            DispatchQueue.main.asyncAfter(deadline: .now() + delay) {
+                TaskScheduler.shared.rescheduleTask(id: .profile, to: Date())
+            }
+        }
+    }
+
+    // MARK: Editor
+
+    /// Editing state of the schedule screen (pure, so it can be tested).
+    struct Editor: Equatable {
+        private(set) var rows: [RemoteThresholdEntry]
+
+        init(state: TrioState?) {
+            rows = RemoteAutoSuspendLimit.initialRows(state)
+        }
+
+        init(rows: [RemoteThresholdEntry]) {
+            self.rows = rows.isEmpty ? [RemoteThresholdEntry(minutes: 0, mgdl: RemoteAutoSuspendLimit.defaultMgdl)] : rows
+        }
+
+        var canAdd: Bool { RemoteAutoSuspendLimit.nextEntry(after: rows, fallbackMgdl: defaultMgdl) != nil }
+
+        mutating func add() {
+            if let next = RemoteAutoSuspendLimit.nextEntry(after: rows, fallbackMgdl: rows.last?.mgdl ?? defaultMgdl) {
+                rows.append(next)
+            }
+        }
+
+        /// Deletes rows; the first row (00:00) always stays.
+        mutating func delete(at offsets: IndexSet) {
+            for index in offsets.filter({ $0 > 0 && $0 < rows.count }).sorted(by: >) {
+                rows.remove(at: index)
+            }
+        }
+
+        func minutes(at index: Int) -> Int { rows.indices.contains(index) ? rows[index].minutes : 0 }
+        func limit(at index: Int) -> Int { rows.indices.contains(index) ? rows[index].mgdl : defaultMgdl }
+
+        mutating func setMinutes(_ minutes: Int, at index: Int) {
+            guard index > 0, rows.indices.contains(index) else { return }
+            rows[index].minutes = min(max(minutes / stepMinutes * stepMinutes, 0), 24 * 60 - stepMinutes)
+        }
+
+        mutating func setLimit(_ mgdl: Int, at index: Int) {
+            guard rows.indices.contains(index) else { return }
+            rows[index].mgdl = min(max(mgdl, range.lowerBound), range.upperBound)
+        }
+
+        /// The schedule to send (sorted by time) or why it cannot be sent.
+        func validated() -> Result<[RemoteThresholdEntry], EditorError> {
+            let schedule = RemoteAutoSuspendLimit.sorted(rows)
+            if let problem = RemoteAutoSuspendLimit.problem(schedule) { return .failure(EditorError(message: problem)) }
+            return .success(schedule)
+        }
+    }
+
+    struct EditorError: Error, Equatable {
+        let message: String
+    }
 }
 
-/// Editor for the limit by time of day (Remote → Insulin Suspend).
+/// Editor for the limit by time of day (Remote → Insulin Suspend), shown as
+/// a sheet so nothing resets the rows before they are sent.
 struct AutoSuspendLimitScheduleView: View {
-    @Environment(\.presentationMode) private var presentationMode
+    @Environment(\.dismiss) private var dismiss
     private let pushNotificationManager = PushNotificationManager()
 
-    @State private var rows: [RemoteThresholdEntry] = []
+    @State private var editor = RemoteAutoSuspendLimit.Editor(rows: [])
     @State private var loaded = false
     @State private var isLoading = false
     @State private var message: String?
-    @State private var confirmSend = false
-    @State private var confirmRemove = false
+    @State private var sent = false
+    @State private var confirmation: Confirmation?
+
+    private enum Confirmation: Identifiable {
+        case send([RemoteThresholdEntry])
+        case remove
+        var id: String {
+            switch self {
+            case .send: return "send"
+            case .remove: return "remove"
+            }
+        }
+    }
 
     private static let startTimes = Array(stride(from: 0, to: 24 * 60, by: RemoteAutoSuspendLimit.stepMinutes))
 
     var body: some View {
-        Form {
-            Section {
-                ForEach(rows.indices, id: \.self) { index in
-                    HStack {
-                        if index == 0 {
-                            Text("00:00")
-                        } else {
-                            Picker("", selection: $rows[index].minutes) {
-                                ForEach(Self.startTimes, id: \.self) { minutes in
-                                    Text(RemoteAutoSuspendLimit.timeText(minutes)).tag(minutes)
-                                }
-                            }
-                            .labelsHidden()
-                            .fixedSize()
+        NavigationView {
+            Form {
+                Section {
+                    ForEach(editor.rows.indices, id: \.self) { index in
+                        row(index)
+                    }
+                    .onDelete { offsets in editor.delete(at: offsets) }
+                    Button("Add") { editor.add() }
+                        .disabled(!editor.canAdd)
+                } header: {
+                    Text("Trio: \(RemoteAutoSuspendLimit.statusText(RemoteAutoSuspendLimit.currentTrioState))")
+                } footer: {
+                    Text("Each limit applies from its start time until the next row (half-hour steps, 60–140 mg/dL). Trio starts the automatic suspend at two readings in a row at or below the limit of that time and resumes at the first reading at or above the limit it started with.")
+                }
+                if let note = RemoteAutoSuspendLimit.currentNote {
+                    Section { Text(note).font(.footnote) }
+                }
+                Section {
+                    Button("Send to Trio") {
+                        switch editor.validated() {
+                        case let .failure(error): message = error.message
+                        case let .success(schedule): confirmation = .send(schedule)
                         }
-                        Spacer()
-                        Stepper(value: $rows[index].mgdl, in: RemoteAutoSuspendLimit.range) {
-                            Text("≤ \(rows[index].mgdl) mg/dL").frame(maxWidth: .infinity, alignment: .trailing)
-                        }
+                    }
+                    .disabled(isLoading)
+                    if RemoteAutoSuspendLimit.currentTrioState?.schedule != nil {
+                        Button("Use One Limit All Day", role: .destructive) { confirmation = .remove }
+                            .disabled(isLoading)
                     }
                 }
-                .onDelete { offsets in rows.remove(atOffsets: IndexSet(offsets.filter { $0 > 0 })) }
-                Button("Add") {
-                    if let next = RemoteAutoSuspendLimit.nextEntry(after: rows, fallbackMgdl: RemoteAutoSuspendLimit.defaultMgdl) {
-                        rows.append(next)
-                    }
+                if isLoading {
+                    ProgressView("Please wait...")
                 }
-                .disabled(RemoteAutoSuspendLimit.nextEntry(after: rows, fallbackMgdl: RemoteAutoSuspendLimit.defaultMgdl) == nil)
-            } header: {
-                Text("Trio: \(RemoteAutoSuspendLimit.statusText(RemoteAutoSuspendLimit.currentTrioState))")
-            } footer: {
-                Text("Each limit applies from its start time until the next row (half-hour steps, 60–140 mg/dL). Trio starts the automatic suspend at two readings in a row at or below the limit of that time and resumes at the first reading at or above the limit it started with.")
-            }
-            Section {
-                Button("Send to Trio") {
-                    let schedule = RemoteAutoSuspendLimit.sorted(rows)
-                    if let problem = RemoteAutoSuspendLimit.problem(schedule) {
-                        message = problem
-                        return
-                    }
-                    rows = schedule
-                    confirmSend = true
-                }
-                .disabled(isLoading)
-                if RemoteAutoSuspendLimit.currentTrioState?.schedule != nil {
-                    Button("Use One Limit All Day", role: .destructive) { confirmRemove = true }
-                        .disabled(isLoading)
+                if let message {
+                    Section { Text(message).foregroundColor(sent ? .primary : .red) }
                 }
             }
-            if isLoading {
-                ProgressView("Please wait...")
+            .navigationTitle("Limit by Time of Day")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button(sent ? "Done" : "Cancel") { dismiss() }
+                }
             }
-            if let message {
-                Section { Text(message) }
+            .alert(item: $confirmation) { item in
+                switch item {
+                case let .send(schedule):
+                    return Alert(
+                        title: Text("Send Limit Schedule?"),
+                        message: Text(RemoteAutoSuspendLimit.scheduleText(schedule)),
+                        primaryButton: .default(Text("Send")) { send(schedule) },
+                        secondaryButton: .cancel()
+                    )
+                case .remove:
+                    return Alert(
+                        title: Text("Use One Limit All Day?"),
+                        message: Text("Trio removes the limit by time of day and uses its fixed limit (\(RemoteAutoSuspendLimit.currentTrioState?.thresholdMgdl ?? RemoteAutoSuspendLimit.defaultMgdl) mg/dL) all day."),
+                        primaryButton: .destructive(Text("Remove Schedule")) { send([]) },
+                        secondaryButton: .cancel()
+                    )
+                }
             }
         }
-        .navigationTitle("Limit by Time of Day")
         .onAppear {
             guard !loaded else { return }
             loaded = true
-            rows = RemoteAutoSuspendLimit.initialRows(RemoteAutoSuspendLimit.currentTrioState)
+            editor = RemoteAutoSuspendLimit.Editor(state: RemoteAutoSuspendLimit.currentTrioState)
         }
-        .alert("Send Limit Schedule?", isPresented: $confirmSend) {
-            Button("Send") { send(rows) }
-            Button("Cancel", role: .cancel) {}
-        } message: {
-            Text(RemoteAutoSuspendLimit.scheduleText(rows))
-        }
-        .alert("Use One Limit All Day?", isPresented: $confirmRemove) {
-            Button("Remove Schedule", role: .destructive) { send([]) }
-            Button("Cancel", role: .cancel) {}
-        } message: {
-            Text("Trio removes the limit by time of day and uses its fixed limit (\(RemoteAutoSuspendLimit.currentTrioState?.thresholdMgdl ?? RemoteAutoSuspendLimit.defaultMgdl) mg/dL) all day.")
+    }
+
+    private func row(_ index: Int) -> some View {
+        HStack {
+            if index == 0 {
+                Text("00:00")
+            } else {
+                Picker("", selection: Binding(
+                    get: { editor.minutes(at: index) },
+                    set: { editor.setMinutes($0, at: index) }
+                )) {
+                    ForEach(Self.startTimes, id: \.self) { minutes in
+                        Text(RemoteAutoSuspendLimit.timeText(minutes)).tag(minutes)
+                    }
+                }
+                .labelsHidden()
+                .fixedSize()
+            }
+            Spacer()
+            Stepper(
+                value: Binding(
+                    get: { editor.limit(at: index) },
+                    set: { editor.setLimit($0, at: index) }
+                ),
+                in: RemoteAutoSuspendLimit.range
+            ) {
+                Text("≤ \(editor.limit(at: index)) mg/dL").frame(maxWidth: .infinity, alignment: .trailing)
+            }
+            .fixedSize()
         }
     }
 
@@ -219,7 +383,14 @@ struct AutoSuspendLimitScheduleView: View {
         pushNotificationManager.sendAutoInsulinPauseLimitPushNotification(threshold: nil, schedule: schedule) { success, error in
             DispatchQueue.main.async {
                 isLoading = false
-                message = success ? RemoteCommandMessage.sent : (error ?? "Failed to send the limit schedule.")
+                sent = success
+                if success {
+                    RemoteAutoSuspendLimit.didSend(threshold: nil, schedule: schedule)
+                    if schedule.isEmpty { editor = RemoteAutoSuspendLimit.Editor(state: RemoteAutoSuspendLimit.currentTrioState) }
+                    message = "Sent to Trio. Trio confirms with a notification; this screen shows the new limits right away and Trio's own values within a few minutes."
+                } else {
+                    message = error ?? "Failed to send the limit schedule."
+                }
                 LogManager.shared.log(category: .apns, message: success ? "Sent auto suspend limit schedule" : "Sending auto suspend limit schedule failed: \(error ?? "unknown")")
             }
         }
