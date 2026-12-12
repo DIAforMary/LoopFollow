@@ -109,6 +109,10 @@ struct NSProfile: Decodable {
     /// Fork (libre-1min-display): Trio's ISF / carb ratio / target schedules (mg/dL) and fingerprints.
     var trioTherapySchedules: [String: [RemoteTherapyEntry]]? = nil
     var trioTherapyFingerprints: [String: String]? = nil
+    /// Fork (libre-1min-display): Trio's automatic insulin suspend ("enabled" 0/1,
+    /// "thresholdMgdl") and its limit by time of day.
+    var trioAutoInsulinSuspend: [String: Int]? = nil
+    var trioAutoInsulinSuspendSchedule: [RemoteThresholdEntry]? = nil
 
     enum CodingKeys: String, CodingKey {
         case store
@@ -132,6 +136,8 @@ struct NSProfile: Decodable {
         case trioAlgorithmFingerprint
         case trioTherapySchedules
         case trioTherapyFingerprints
+        case trioAutoInsulinSuspend
+        case trioAutoInsulinSuspendSchedule
     }
 }
 
@@ -162,5 +168,7 @@ extension NSProfile {
         trioAlgorithmFingerprint = try? container.decodeIfPresent(String.self, forKey: .trioAlgorithmFingerprint)
         trioTherapySchedules = try? container.decodeIfPresent([String: [RemoteTherapyEntry]].self, forKey: .trioTherapySchedules)
         trioTherapyFingerprints = try? container.decodeIfPresent([String: String].self, forKey: .trioTherapyFingerprints)
+        trioAutoInsulinSuspend = try? container.decodeIfPresent([String: Int].self, forKey: .trioAutoInsulinSuspend)
+        trioAutoInsulinSuspendSchedule = try? container.decodeIfPresent([RemoteThresholdEntry].self, forKey: .trioAutoInsulinSuspendSchedule)
     }
 }
