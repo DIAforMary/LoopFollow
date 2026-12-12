@@ -8,7 +8,7 @@ import SwiftUI
 /// (`set_auto_insulin_pause` with `auto_threshold` / `auto_threshold_schedule`).
 /// Same rules as the Trio test branch; Trio checks everything again.
 enum RemoteAutoSuspendLimit {
-    static let range = 60 ... 100
+    static let range = 60 ... 140
     static let stepMinutes = 30
     static let maximumEntries = 48
     static let defaultMgdl = 80
@@ -169,7 +169,7 @@ struct AutoSuspendLimitScheduleView: View {
             } header: {
                 Text("Trio: \(RemoteAutoSuspendLimit.statusText(RemoteAutoSuspendLimit.currentTrioState))")
             } footer: {
-                Text("Each limit applies from its start time until the next row (half-hour steps, 60–100 mg/dL). Trio starts the automatic suspend at two readings in a row at or below the limit of that time and resumes at the first reading at or above the limit it started with.")
+                Text("Each limit applies from its start time until the next row (half-hour steps, 60–140 mg/dL). Trio starts the automatic suspend at two readings in a row at or below the limit of that time and resumes at the first reading at or above the limit it started with.")
             }
             Section {
                 Button("Send to Trio") {
