@@ -45,6 +45,10 @@ final class BGChartModel: ObservableObject {
         let date: Date
         let value: Double
         let color: Color
+        /// Fork (libre-1min-display): Libre 3 minute reading from the Trio test branch.
+        var isMinuteReading = false
+        /// Fork: change since the previous reading, e.g. "+2 in 1 min"; nil if none close enough.
+        var deltaText: String? = nil
         var id: Double { date.timeIntervalSince1970 }
     }
 
@@ -325,6 +329,30 @@ final class BGChartModel: ObservableObject {
         return label
     }
 
+    /// Fork (libre-1min-display): change since the previous reading, "+2 in 1 min"
+    /// or "-5 in 5 min"; nil without a previous reading 30 s … 6 min earlier.
+    static func readingDeltaText(current: Int, previous: Int?, minutes: Double?, format: (Int) -> String) -> String? {
+        guard let previous, let minutes, minutes >= 0.5, minutes <= 6 else { return nil }
+        let delta = current - previous
+        let sign = delta > 0 ? "+" : (delta < 0 ? "-" : "±")
+        return "\(sign)\(format(abs(delta))) in \(Int(minutes.rounded())) min"
+    }
+
+    /// Fork (libre-1min-display): pop-up of a BG reading – the same lines for
+    /// 5-minute and minute readings, the latter marked "1-min":
+    /// "BG\n112\n+2 in 5 min\n12:00" / "BG · 1-min\n114\n+2 in 1 min\n12:01".
+    static func readingPillText(valueText: String, deltaText: String?, isMinuteReading: Bool, time: String) -> String {
+        var lines = [isMinuteReading ? "BG · 1-min" : "BG", valueText]
+        if let deltaText { lines.append(deltaText) }
+        lines.append(time)
+        return lines.joined(separator: "\n")
+    }
+
+    /// Fork (libre-1min-display): BG text for a grey dot's pop-up; nil without a reading.
+    static func greyDotBGText(_ sgv: Double) -> String? {
+        sgv > 0 ? Localizer.toDisplayUnits(String(Int(sgv))) : nil
+    }
+
     /// Fork (libre-1min-display): "Carbs\n40g\nPizza\n12:00" (name line only if there is one).
     static func carbPillText(grams: Int, name: String?, time: String) -> String {
         var lines = ["Carbs", "\(grams)g"]
@@ -467,7 +495,22 @@ final class BGChartModel: ObservableObject {
         func clampSgv(_ sgv: Int) -> Double { Double(min(max(sgv, minDisplay), maxDisplay)) }
 
         scrubSlots = BGChartScrubSlots(readingDates: vc.bgData.map { Date(timeIntervalSince1970: $0.date) })
-        bg = vc.bgData.map { BGPoint(date: Date(timeIntervalSince1970: $0.date), value: clampSgv($0.sgv), color: colorFor($0.sgv, thresholds: thresholds)) }
+        bg = vc.bgData.enumerated().map { index, reading in
+            // Fork (libre-1min-display): minute readings marked, change since the previous reading.
+            let previous = index > 0 ? vc.bgData[index - 1] : nil
+            return BGPoint(
+                date: Date(timeIntervalSince1970: reading.date),
+                value: clampSgv(reading.sgv),
+                color: colorFor(reading.sgv, thresholds: thresholds),
+                isMinuteReading: reading.isMinuteReading,
+                deltaText: Self.readingDeltaText(
+                    current: reading.sgv,
+                    previous: previous?.sgv,
+                    minutes: previous.map { (reading.date - $0.date) / 60 },
+                    format: { Localizer.toDisplayUnits(String($0)) }
+                )
+            )
+        }
         bgRuns = Self.makeRuns(bg)
 
         // Yesterday comparison overlay (#665): already +24h shifted, dimmed gray, no dots.
@@ -540,21 +583,25 @@ final class BGChartModel: ObservableObject {
             )
         }
         suspends = (showOtherTreatments ? vc.suspendGraphData : []).map {
-            TreatmentPoint(date: Date(timeIntervalSince1970: $0.date), value: Double($0.sgv), sgv: Double($0.sgv), label: "", pillText: "Suspend\n\(pillTimeString(for: Date(timeIntervalSince1970: $0.date)))")
+            TreatmentPoint(date: Date(timeIntervalSince1970: $0.date), value: Double($0.sgv), sgv: Double($0.sgv), label: "", pillText: GreyDot.pillText(title: "Suspend", bgText: Self.greyDotBGText(Double($0.sgv)), time: pillTimeString(for: Date(timeIntervalSince1970: $0.date))))
         }
         resumes = (showOtherTreatments ? vc.resumeGraphData : []).map {
-            TreatmentPoint(date: Date(timeIntervalSince1970: $0.date), value: Double($0.sgv), sgv: Double($0.sgv), label: "", pillText: "Resume\n\(pillTimeString(for: Date(timeIntervalSince1970: $0.date)))")
+            TreatmentPoint(date: Date(timeIntervalSince1970: $0.date), value: Double($0.sgv), sgv: Double($0.sgv), label: "", pillText: GreyDot.pillText(title: "Resume", bgText: Self.greyDotBGText(Double($0.sgv)), time: pillTimeString(for: Date(timeIntervalSince1970: $0.date))))
         }
         sensorStarts = (showOtherTreatments ? vc.sensorStartGraphData : []).map {
-            TreatmentPoint(date: Date(timeIntervalSince1970: $0.date), value: Double($0.sgv), sgv: Double($0.sgv), label: "", pillText: "Sensor Start\n\(pillTimeString(for: Date(timeIntervalSince1970: $0.date)))")
+            TreatmentPoint(date: Date(timeIntervalSince1970: $0.date), value: Double($0.sgv), sgv: Double($0.sgv), label: "", pillText: GreyDot.pillText(title: "Sensor Start", bgText: Self.greyDotBGText(Double($0.sgv)), time: pillTimeString(for: Date(timeIntervalSince1970: $0.date))))
         }
         notes = (showOtherTreatments ? vc.noteGraphData : []).map {
             TreatmentPoint(
                 date: Date(timeIntervalSince1970: $0.date),
                 value: Double($0.sgv),
                 sgv: Double($0.sgv),
-                label: $0.note,
-                pillText: "\(Self.extractMessage(from: $0.note) ?? $0.note)\n\(pillTimeString(for: Date(timeIntervalSince1970: $0.date)))"
+                label: GreyDot.title(forNote: $0.note),
+                pillText: GreyDot.pillText(
+                    title: GreyDot.title(forNote: Self.extractMessage(from: $0.note) ?? $0.note),
+                    bgText: Self.greyDotBGText(Double($0.sgv)),
+                    time: pillTimeString(for: Date(timeIntervalSince1970: $0.date))
+                )
             )
         }
 
@@ -565,7 +612,7 @@ final class BGChartModel: ObservableObject {
                 value: Double(sgv),
                 sgv: Double(sgv),
                 label: state.name,
-                pillText: "CGM: \(state.displayName)\n\(pillTimeString(for: state.date))"
+                pillText: GreyDot.pillText(title: "CGM: \(state.displayName)", bgText: Self.greyDotBGText(Double(sgv)), time: pillTimeString(for: state.date))
             )
         }
 

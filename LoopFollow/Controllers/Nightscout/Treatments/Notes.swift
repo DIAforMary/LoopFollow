@@ -11,15 +11,15 @@ extension MainViewController {
         cgmSensorStates.removeAll()
         var lastFoundIndex = 0
 
-        // Fork (libre-1min-display): no dots for the pump's brief suspend/resume
-        // while it changes its basal program (basal rate settings, temp basal).
-        let pumpNotes: [(date: Date, note: String)] = entries.compactMap { entry in
+        // Fork (libre-1min-display): the pump's brief suspend/resume while it
+        // changes its basal program is one "Basal rate change" dot, not
+        // "PumpSuspend"/"PumpResume" dots.
+        let parsedNotes: [(date: Date, note: String)] = entries.compactMap { entry in
             guard let note = entry["notes"] as? String,
-                  note == PumpSuspension.suspendNote || note == PumpSuspension.resumeNote,
                   let date = NightscoutUtils.treatmentDate(from: entry) else { return nil }
             return (date, note)
         }
-        let briefPumpNotes = PumpSuspension.briefNoteDates(notes: pumpNotes, now: Date())
+        let basalChangePumpNotes = BasalRateChange.pumpNoteDates(notes: parsedNotes, now: Date())
 
         for currentEntry in entries.reversed() {
             guard let currentEntry = currentEntry as? [String: AnyObject] else { continue }
@@ -37,7 +37,9 @@ extension MainViewController {
                 // Pod change start/end: shown as the yellow bar and band.
                 if PumpSiteChange.isMarker(thisNote) { continue }
                 if thisNote == PumpSuspension.suspendNote || thisNote == PumpSuspension.resumeNote,
-                   briefPumpNotes.contains(parsedDate) { continue }
+                   basalChangePumpNotes.contains(parsedDate) { continue }
+                // Trio's own "Basal rate change" notes are added below with the found ones.
+                if BasalRateChange.isTrioNote(thisNote) { continue }
 
                 if let state = CGMSensorState(note: thisNote, date: parsedDate) {
                     cgmSensorStates.append(state)
@@ -53,6 +55,15 @@ extension MainViewController {
                 print("Failed to parse date")
             }
         }
+
+        // Fork (libre-1min-display): one dot per basal rate change.
+        for change in BasalRateChange.changes(notes: parsedNotes, now: Date()) {
+            let stamp = change.date.timeIntervalSince1970
+            guard stamp < dateTimeUtils.getNowTimeIntervalUTC() + 60 * 60 else { continue }
+            let sgv = findNearestBGbyTime(needle: stamp, haystack: bgData, startingIndex: 0)
+            noteGraphData.append(DataStructs.noteStruct(date: stamp, sgv: Int(sgv.sgv), note: change.text))
+        }
+        noteGraphData.sort { $0.date < $1.date }
 
         if Storage.shared.graphOtherTreatments.value {
             updateNotes()

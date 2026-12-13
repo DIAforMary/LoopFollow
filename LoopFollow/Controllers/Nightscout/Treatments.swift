@@ -210,7 +210,13 @@ extension MainViewController {
         if Observable.shared.pumpSiteChangeActive.value != siteChangeActive {
             Observable.shared.pumpSiteChangeActive.value = siteChangeActive
         }
-        let manualSuspensions = PumpSiteChange.withoutSiteChanges(suspensions, intervals: siteChanges, now: Date())
+        // Fork (libre-1min-display): a basal rate change suspends the pump for a few
+        // seconds (its resume reaches Nightscout later); that is no manual suspend.
+        let manualSuspensions = BasalRateChange.withoutBasalChanges(
+            PumpSiteChange.withoutSiteChanges(suspensions, intervals: siteChanges, now: Date()),
+            notes: parsedNotes,
+            now: Date()
+        )
 
         // Fork (libre-1min-display): red "Manual insulin suspend" bar and green
         // frame on the "Insulin Suspend" remote button.
