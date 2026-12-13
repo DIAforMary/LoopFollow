@@ -264,3 +264,26 @@ Logic: `RemoteAutoSuspendLimit.Editor`, `Pending`, `displayState` (tests: `AutoS
 | `TrioRemoteControlView.swift` | "Profiles" button (when Trio supports it) | "Insulin Suspend", "Therapy Settings" buttons |
 | `NSProfile.swift` | custom lenient `init(from:)`, new fields | fork profile fields, now decoded in that init |
 | `ProfileManager.swift` | `therapyProfiles` (was `loopProfiles`) | reset of fork fields |
+
+## Basal rate change: no red bar, "Basal rate change" dot, BG in pop-ups (13 Dec 2026)
+
+`BasalRateChange` (`Controllers/Nightscout/Treatments/BasalRateChange.swift`) treats `PumpSuspend`/`PumpResume` notes as a basal rate change when:
+- they lie from 2 min before to 10 min after Trio's "Basal rate change" note;
+- a suspend and a resume are within 3 min of each other (also when notes arrive twice);
+- a suspend still has no resume and is younger than 10 min.
+
+Such notes:
+- give no red "Manual insulin suspend" bar or band;
+- give one grey dot "Basal rate change" (Trio's note text, or found from the pump notes for older Trio builds).
+
+A real pump-menu suspend without a resume now shows red after 10 min instead of 3.
+
+Grey dots:
+- remaining pump notes read "Pump suspended" / "Pump resumed";
+- every grey-dot pop-up (notes, suspend/resume, sensor start, CGM state) shows "BG …" for that moment.
+
+BG pop-up:
+- shows the change since the previous reading ("+2 in 1 min");
+- minute readings are marked "BG · 1-min", otherwise the same lines as 5-minute readings.
+
+Tests: `BasalRateChangeTests`.
