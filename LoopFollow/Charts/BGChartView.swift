@@ -816,7 +816,12 @@ private struct MainBGChart: View {
 
     /// Pill entry for a BG reading. Shared by the scrub lookup and the tap hit test.
     private func bgPillText(for point: BGChartModel.BGPoint) -> String {
-        "BG\n\(Localizer.toDisplayUnits(String(Int(point.value))))\n\(model.pillTimeString(for: point.date))"
+        BGChartModel.readingPillText(
+            valueText: Localizer.toDisplayUnits(String(Int(point.value))),
+            deltaText: point.deltaText,
+            isMinuteReading: point.isMinuteReading,
+            time: model.pillTimeString(for: point.date)
+        )
     }
 
     private func bandPillTexts(at date: Date) -> [String] {
