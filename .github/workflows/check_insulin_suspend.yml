@@ -70,6 +70,7 @@ jobs:
             -only-testing:Tests/MealNameTests \
             -only-testing:Tests/AutoSuspendLimitTests \
             -only-testing:Tests/AutoSuspendLimitEditorTests \
+            -only-testing:Tests/BasalRateChangeTests \
             2>&1 | tee xcodebuild-test.log
 
       - name: Show errors
