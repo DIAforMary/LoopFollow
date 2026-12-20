@@ -287,3 +287,29 @@ BG pop-up:
 - minute readings are marked "BG · 1-min", otherwise the same lines as 5-minute readings.
 
 Tests: `BasalRateChangeTests`.
+
+## Rebase workflow (since 20 Dec 2026)
+
+The test branch `libre-1min-display` is kept **linear**: the original `main` with the fork commits
+on top, one commit per change, **no merge commits**. On 20 Dec 2026 both test branches were rebased
+this way (the code stayed byte-identical to the tested merge state). The old merge history is kept
+in the branch `backup/libre-1min-display-merge-history-2026-12-20`.
+
+**Original update (new Trio / LoopFollow release):**
+
+1. Fork `main` → "Sync fork" (fast-forward only; `main` stays identical to the original).
+2. Branch `rebase/libre-1min-display` from the test branch; `git rebase <original main>`.
+   Conflicts are resolved **commit by commit** (fork lines next to the original's new code, never
+   dropped). Changes needed only because of the new original version (renamed APIs, new
+   parameters, new runner) go into one commit **"Adapt fork features to <app> <version>"**.
+3. Check workflow on `rebase/libre-1min-display`: everything compiles, all fork tests pass.
+4. Old state saved as `backup/libre-1min-display-<date>`; then the test branch is moved to the
+   rebased commit (forced update of **this branch only**, never `main`).
+5. "4. Build …" on `libre-1min-display` → TestFlight.
+
+**Fork changes (features, fixes):** branch `feature/…` or `fix/…` from the test branch → PR into
+`libre-1min-display` → check workflow passes → **"Rebase and merge"** (no merge commit) → build.
+
+**Build workflow:** a build of the test branch **does not merge** the original `main` into it any
+more. The run summary says how many original commits are waiting for a rebase; the build uses the
+test branch as it is. `main` builds and syncs exactly as before.
