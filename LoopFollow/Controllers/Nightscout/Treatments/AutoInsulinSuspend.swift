@@ -88,6 +88,9 @@ enum AutoInsulinSuspend {
         let running = active(in: all, now: now)
         if Observable.shared.autoInsulinSuspendActive.value != running {
             Observable.shared.autoInsulinSuspendActive.value = running
+            #if !targetEnvironment(macCatalyst)
+                LiveActivityManager.shared.refreshFromCurrentState(reason: "autoInsulinSuspend")
+            #endif
         }
     }
 }

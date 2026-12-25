@@ -101,6 +101,9 @@ protocol CurrentGlucoseStateProviding {
     /// True when LoopFollow detects the loop has not reported in 15+ minutes.
     var isNotLooping: Bool { get }
 
+    /// Fork (libre-1min-display): true while Trio's automatic insulin suspend runs.
+    var isAutoInsulinSuspended: Bool { get }
+
     /// CGM state reported after the newest reading, as display text.
     var cgmSensorState: String? { get }
 
@@ -176,6 +179,7 @@ enum GlucoseSnapshotBuilder {
             maxBgMgdl: provider.maxBgMgdl,
             unit: preferredUnit,
             isNotLooping: provider.isNotLooping,
+            isAutoInsulinSuspended: provider.isAutoInsulinSuspended,
             cgmSensorState: provider.cgmSensorState,
             showRenewalOverlay: provider.showRenewalOverlay,
         )
