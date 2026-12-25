@@ -142,6 +142,14 @@ as ended at Trio's next `PumpResume` note, the next temp basal (Trio sets none w
 pump is suspended) or after 12 h. The bar appears or disappears with the next treatments
 download (usually within a few minutes).
 
+**Lock screen (25 Dec 2026).** Trio enacts nothing while the pump is suspended, so after
+15 minutes the Live Activity shows its red Not Looping card, also during an automatic
+insulin suspend. The card then reads **"Automatic Insulin Suspend below 74 - Not Looping"**
+(74 = current glucose, in the display unit). In every other case it stays "Not Looping".
+The Dynamic Island and the Apple Watch are unchanged. An activity that LF Hub updates keeps
+"Not Looping", because the hub does not send the suspend state. Tests:
+`Tests/NotLoopingTitleTests.swift`.
+
 Files: `LoopFollow/Remote/TRC/InsulinPauseView.swift` (new),
 `LoopFollow/Remote/TRC/PushNotificationManager.swift` (3 send functions),
 `LoopFollow/Remote/TRC/TrioRemoteControlView.swift` (1 button),
@@ -150,7 +158,10 @@ Files: `LoopFollow/Remote/TRC/InsulinPauseView.swift` (new),
 `ManualInsulinSuspend.swift` (new: read the notes), `LoopFollow/Controllers/Nightscout/Treatments.swift` (1 call),
 `LoopFollow/Storage/Observable.swift` (2 observables),
 `LoopFollow/ViewControllers/BGDisplayView.swift` (red bar),
-`LoopFollow/Charts/BGChartModel.swift`, `BGChartView.swift` (red band, own band color).
+`LoopFollow/Charts/BGChartModel.swift`, `BGChartView.swift` (red band, own band color),
+`Shared/GlucoseSnapshot.swift` (`isAutoInsulinSuspended`, `notLoopingTitle`), `LoopFollow/LiveActivity/APNSClient.swift`,
+`GlucoseSnapshotBuilder.swift`, `StorageCurrentGlucoseStateProvider.swift` (1 value each) and
+`LoopFollowLAExtension/LoopFollowLiveActivity.swift` (title of the lock screen card).
 
 ## Change history
 
@@ -167,6 +178,7 @@ Files: `LoopFollow/Remote/TRC/InsulinPauseView.swift` (new),
 | 8 Dec 2026 | – | Remote → Basal Rates: edit Trio's basal rates and send them (`set_basal_schedule`); tests |
 | 6 Dec 2026 | – | No grey dot / red bar / red band for the pump's brief suspend while changing basal settings or temp basal (no insulin suspend running); tests |
 | 4 Dec 2026 | – | Red chart band also for manual suspends (incl. history and pump-menu suspends); Trio's "…paused: manual bolus" notes hidden; tests + check workflow |
+| 25 Dec 2026 | – | Lock screen: the red Not Looping card names a running automatic insulin suspend with the current glucose; tests |
 | 30 Nov 2026 | `fc34d04` | Switch Trio's automatic insulin pause on/off |
 | 30 Nov 2026 | `0174f5e` | Remote insulin pause (Insulin Pause screen, 2 command types) |
 | 12 Nov 2026 | `3fc7e5c` | Consistent arrows: all trend directions incl. TripleUp/TripleDown, diagonals forced to text style, no "-" when the trend is unknown |
@@ -343,7 +355,7 @@ original commits are waiting for a rebase.
 | # | Feature commit | What |
 |---|---|---|
 | 1 | Feature: Libre 3 minute readings on the main display | Minute value big, #n with change, countdowns |
-| 2 | Feature: Insulin suspend: remote control, red bars and chart bands | Remote > Insulin Suspend, red bars/bands, no red bar for brief basal suspends |
+| 2 | Feature: Insulin suspend: remote control, red bars and chart bands | Remote > Insulin Suspend, red bars/bands, no red bar for brief basal suspends, suspend named on the lock screen |
 | 3 | Feature: Remote therapy settings | Basic Therapy + Trio's algorithm settings |
 | 4 | Feature: Yellow pump site change bar and band | Pod change shown in yellow, not as manual suspend |
 | 5 | Feature: Meal name for remote meals, Treatments list and chart | Meal name field, list, chart label |
