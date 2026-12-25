@@ -80,6 +80,7 @@ jobs:
             -only-testing:Tests/AutoSuspendLimitTests \
             -only-testing:Tests/AutoSuspendLimitEditorTests \
             -only-testing:Tests/BasalRateChangeTests \
+            -only-testing:Tests/NotLoopingTitleTests \
             2>&1 | tee xcodebuild-test.log
 
       - name: Show errors
