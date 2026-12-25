@@ -71,7 +71,7 @@ struct RemoteTherapyScheduleTests {
         #expect(R.changes(from: old, to: new, kind: .isf, mmol: false) == [
             "06:00  45 mg/dL/U → 42 mg/dL/U",
             "12:00  removed",
-            "22:00  new: 55 mg/dL/U"
+            "22:00  new: 55 mg/dL/U",
         ])
         #expect(R.changes(from: old, to: old, kind: .isf, mmol: false).isEmpty)
     }

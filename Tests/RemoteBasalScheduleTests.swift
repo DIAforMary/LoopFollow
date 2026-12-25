@@ -12,7 +12,7 @@ struct RemoteBasalScheduleTests {
         RemoteBasalEntry(minutes: 0, milliunits: 850),
         RemoteBasalEntry(minutes: 360, milliunits: 1100),
         RemoteBasalEntry(minutes: 720, milliunits: 900),
-        RemoteBasalEntry(minutes: 1320, milliunits: 750)
+        RemoteBasalEntry(minutes: 1320, milliunits: 750),
     ]
 
     // MARK: Fingerprint (must match Trio)
@@ -31,7 +31,7 @@ struct RemoteBasalScheduleTests {
             .init(timeAsSeconds: 43200, value: 0.9),
             .init(timeAsSeconds: 0, value: 0.85),
             .init(timeAsSeconds: 21600, value: 1.1),
-            .init(timeAsSeconds: 79200, value: 0.75)
+            .init(timeAsSeconds: 79200, value: 0.75),
         ]
         let entries = RemoteBasalSchedule.entries(from: schedule)
         #expect(entries == day)
@@ -69,11 +69,11 @@ struct RemoteBasalScheduleTests {
         let messy = [
             RemoteBasalEntry(minutes: 720, milliunits: 900),
             RemoteBasalEntry(minutes: 60, milliunits: 850),
-            RemoteBasalEntry(minutes: 720, milliunits: 950)
+            RemoteBasalEntry(minutes: 720, milliunits: 950),
         ]
         #expect(RemoteBasalSchedule.normalized(messy) == [
             RemoteBasalEntry(minutes: 0, milliunits: 850),
-            RemoteBasalEntry(minutes: 720, milliunits: 950)
+            RemoteBasalEntry(minutes: 720, milliunits: 950),
         ])
     }
 
@@ -92,7 +92,7 @@ struct RemoteBasalScheduleTests {
         #expect(RemoteBasalSchedule.changes(from: day, to: new) == [
             "06:00  1.10 → 1.15 U/h",
             "12:00  removed",
-            "23:00  new: 0.70 U/h"
+            "23:00  new: 0.70 U/h",
         ])
         #expect(RemoteBasalSchedule.changes(from: day, to: day).isEmpty)
     }

@@ -44,7 +44,7 @@ struct BriefPumpSuspendTests {
         let notes = [
             note("PumpSuspend", 0), note("PumpResume", 0.1),
             note("PumpSuspend", 20), note("PumpResume", 50),
-            note("PumpSuspend", 60), note("PumpResume", 61)
+            note("PumpSuspend", 60), note("PumpResume", 61),
         ]
         let hidden = PumpSuspension.briefNoteDates(notes: notes, now: at(90))
         #expect(hidden == [at(0), at(0.1), at(60), at(61)])

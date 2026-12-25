@@ -21,7 +21,7 @@ struct RemoteAlgorithmSettingsTests {
         "resistanceLowersTarget", "halfBasalExerciseTarget",
         "maxDailySafetyMultiplier", "currentBasalSafetyMultiplier", "useCustomPeakTime", "insulinPeakTime", "dia",
         "skipNeutralTemps", "unsuspendIfNoTemp", "smbDeliveryRatio", "smbInterval", "min5mCarbimpact",
-        "remainingCarbsFraction", "remainingCarbsCap", "noisyCGMTargetMultiplier"
+        "remainingCarbsFraction", "remainingCarbsCap", "noisyCGMTargetMultiplier",
     ]
 
     @Test("Same settings as Trio, each once, in Trio's five sections") func coverage() {

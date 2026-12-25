@@ -34,7 +34,7 @@ struct AutoSuspendLimitEditorTests {
         editor.setLimit(70, at: 2)
         editor.setLimit(75, at: 0)
         #expect(try editor.validated().get() == day)
-        #expect(RemoteAutoSuspendLimit.commandProblem(threshold: nil, schedule: try editor.validated().get()) == nil)
+        #expect(try RemoteAutoSuspendLimit.commandProblem(threshold: nil, schedule: editor.validated().get()) == nil)
     }
 
     @Test("Starts from Trio's schedule, its fixed limit, or 80 mg/dL")

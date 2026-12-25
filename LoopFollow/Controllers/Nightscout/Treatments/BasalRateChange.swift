@@ -71,7 +71,7 @@ enum BasalRateChange {
     /// Basal rate changes to draw as grey dots: each Trio note, plus each group
     /// of paired pump notes without a Trio note (older Trio), drawn at its
     /// first note. A suspend still waiting for its resume gets no dot yet.
-    static func changes(notes: [(date: Date, note: String)], now: Date) -> [Change] {
+    static func changes(notes: [(date: Date, note: String)], now _: Date) -> [Change] {
         let trio = notes.filter { isTrioNote($0.note) }
         let trioDates = trio.map(\.date)
         var result = trio.map { Change(date: $0.date, text: $0.note, fromTrio: true) }

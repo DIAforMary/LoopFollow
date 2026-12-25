@@ -35,7 +35,7 @@ struct ManualInsulinSuspendTests {
         for end in [
             note("Insulin suspend ended (ended early (remote)): insulin delivery resumed", 5),
             note("PumpResume", 5),
-            note("Automatic insulin suspend started: 76 mg/dL – until glucose ≥ 80 mg/dL", 5)
+            note("Automatic insulin suspend started: 76 mg/dL – until glucose ≥ 80 mg/dL", 5),
         ] {
             #expect(ManualInsulinSuspend.active(notes: [start, end], pumpSuspensions: [], now: at(10)) == nil)
         }
@@ -44,7 +44,7 @@ struct ManualInsulinSuspendTests {
     @Test("A changed suspend keeps its start and gets the new end") func changed() {
         let notes = [
             note("Insulin suspend started (in Trio): 30 min, until 14:35", 0),
-            note("Insulin suspend changed (in Trio): 45 min, until 15:00", 10)
+            note("Insulin suspend changed (in Trio): 45 min, until 15:00", 10),
         ]
         #expect(ManualInsulinSuspend.active(notes: notes, pumpSuspensions: [], now: at(20))
             == ManualInsulinSuspend.Interval(start: at(0), end: at(55)))
@@ -57,7 +57,7 @@ struct ManualInsulinSuspendTests {
         let notes = [
             note("Insulin suspend started (in Trio): 30 min, until 10:30", 0),
             note("Insulin suspend ended (ended early (in Trio)): insulin delivery resumed", 12),
-            note("Insulin suspend started (remote): 15 min, until 11:15", 60)
+            note("Insulin suspend started (remote): 15 min, until 11:15", 60),
         ]
         let bands = ManualInsulinSuspend.bands(notes: notes, pumpSuspensions: [], autoIntervals: [], now: at(120))
         #expect(bands.count == 2)

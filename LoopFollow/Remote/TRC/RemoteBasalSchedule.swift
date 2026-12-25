@@ -57,7 +57,9 @@ enum RemoteBasalSchedule {
     /// and the first rate moved to 00:00, like Trio's editor does.
     static func normalized(_ entries: [RemoteBasalEntry]) -> [RemoteBasalEntry] {
         var byMinute: [Int: RemoteBasalEntry] = [:]
-        for entry in entries { byMinute[entry.minutes] = entry }
+        for entry in entries {
+            byMinute[entry.minutes] = entry
+        }
         var sorted = byMinute.values.sorted { $0.minutes < $1.minutes }
         if !sorted.isEmpty { sorted[0].minutes = 0 }
         return sorted

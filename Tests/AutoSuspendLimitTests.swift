@@ -213,4 +213,3 @@ struct AutoSuspendLimitTests {
         #expect(RemoteAutoSuspendLimit.initialRows(state) == [E(minutes: 0, mgdl: 130)])
     }
 }
-

@@ -38,7 +38,7 @@ enum RemoteAlgorithmSettings {
         Section(title: "Autosens", items: [
             dec("autosensMax", "Autosens Max", "0.5", "2", "0.05", "×"),
             dec("autosensMin", "Autosens Min", "0.5", "1", "0.05", "×"),
-            bool("rewindResetsAutosens", "Rewind Resets Autosens")
+            bool("rewindResetsAutosens", "Rewind Resets Autosens"),
         ]),
         Section(title: "Super Micro Bolus (SMB)", items: [
             bool("enableSMBAlways", "Enable SMB Always"),
@@ -52,7 +52,7 @@ enum RemoteAlgorithmSettings {
             dec("maxSMBBasalMinutes", "Max SMB Basal Minutes", "15", "180", "5", "min"),
             dec("maxUAMSMBBasalMinutes", "Max UAM SMB Basal Minutes", "15", "180", "5", "min"),
             dec("maxDeltaBGthreshold", "Max Delta-BG Threshold SMB", "0.1", "0.4", "0.05", "×"),
-            dec("bolusIncrement", "Bolus Increment", "0.05", "1", "0.05", "U")
+            dec("bolusIncrement", "Bolus Increment", "0.05", "1", "0.05", "U"),
         ]),
         Section(title: "Dynamic Settings", items: [
             bool("useNewFormula", "Activate Dynamic ISF"),
@@ -60,14 +60,14 @@ enum RemoteAlgorithmSettings {
             dec("adjustmentFactor", "Adjustment Factor (AF)", "0.3", "3", "0.05", "×"),
             dec("adjustmentFactorSigmoid", "Sigmoid Adjustment Factor", "0.1", "2", "0.05", "×"),
             dec("weightPercentage", "Weighted Average of TDD", "0.05", "1", "0.05", "×"),
-            bool("tddAdjBasal", "Adjust Basal")
+            bool("tddAdjBasal", "Adjust Basal"),
         ]),
         Section(title: "Target Behavior", items: [
             bool("highTemptargetRaisesSensitivity", "High Temp Target Raises Sensitivity"),
             bool("lowTemptargetLowersSensitivity", "Low Temp Target Lowers Sensitivity"),
             bool("sensitivityRaisesTarget", "Sensitivity Raises Target"),
             bool("resistanceLowersTarget", "Resistance Lowers Target"),
-            dec("halfBasalExerciseTarget", "Half Basal Exercise Target", "105", "300", "5", "mg/dL")
+            dec("halfBasalExerciseTarget", "Half Basal Exercise Target", "105", "300", "5", "mg/dL"),
         ]),
         Section(title: "Additionals", items: [
             dec("maxDailySafetyMultiplier", "Max Daily Safety Multiplier", "1", "5", "0.1", "×"),
@@ -82,8 +82,8 @@ enum RemoteAlgorithmSettings {
             dec("min5mCarbimpact", "Min 5m Carb Impact", "1", "20", "1", "mg/dL/5m"),
             dec("remainingCarbsFraction", "Remaining Carbs Fraction", "0.5", "1", "0.05", "×"),
             dec("remainingCarbsCap", "Remaining Carbs Cap", "0", "200", "5", "g"),
-            dec("noisyCGMTargetMultiplier", "Noisy CGM Target Multiplier", "1", "2", "0.05", "×")
-        ])
+            dec("noisyCGMTargetMultiplier", "Noisy CGM Target Multiplier", "1", "2", "0.05", "×"),
+        ]),
     ]
 
     static var allItems: [Item] { sections.flatMap(\.items) }

@@ -46,7 +46,7 @@ enum AutoInsulinSuspend {
                 ends.first { $0 >= start.date },
                 resumes.first { $0 > start.date },
                 temps.first { $0 > start.date.addingTimeInterval(tempBasalMargin) },
-                nextStart
+                nextStart,
             ]
             var end = candidates.compactMap { $0 }.min()
             if end == nil, now.timeIntervalSince(start.date) > maximumOpenDuration {

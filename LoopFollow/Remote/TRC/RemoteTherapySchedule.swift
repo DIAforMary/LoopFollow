@@ -93,7 +93,9 @@ enum RemoteTherapySchedule {
     /// Sorted, duplicates removed (last one wins), first entry at 00:00.
     static func normalized(_ entries: [RemoteTherapyEntry]) -> [RemoteTherapyEntry] {
         var byMinute: [Int: RemoteTherapyEntry] = [:]
-        for entry in entries { byMinute[entry.minutes] = entry }
+        for entry in entries {
+            byMinute[entry.minutes] = entry
+        }
         var sorted = byMinute.values.sorted { $0.minutes < $1.minutes }
         if !sorted.isEmpty { sorted[0].minutes = 0 }
         return sorted
