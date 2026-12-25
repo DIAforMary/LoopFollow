@@ -179,6 +179,7 @@ Files: `LoopFollow/Remote/TRC/InsulinPauseView.swift` (new),
 | 6 Dec 2026 | – | No grey dot / red bar / red band for the pump's brief suspend while changing basal settings or temp basal (no insulin suspend running); tests |
 | 4 Dec 2026 | – | Red chart band also for manual suspends (incl. history and pump-menu suspends); Trio's "…paused: manual bolus" notes hidden; tests + check workflow |
 | 25 Dec 2026 | – | Lock screen: the red Not Looping card names a running automatic insulin suspend with the current glucose; tests |
+| 25 Dec 2026 | – | Fork code formatted with LoopFollow's SwiftFormat settings (25 places, no change in behavior); Lint must be green before integrating |
 | 30 Nov 2026 | `fc34d04` | Switch Trio's automatic insulin pause on/off |
 | 30 Nov 2026 | `0174f5e` | Remote insulin pause (Insulin Pause screen, 2 command types) |
 | 12 Nov 2026 | `3fc7e5c` | Consistent arrows: all trend directions incl. TripleUp/TripleDown, diagonals forced to text style, no "-" when the trend is unknown |
@@ -326,7 +327,9 @@ original main (nightscout/Trio or loopandlearn/LoopFollow, unchanged)
 
 1. **Develop:** branch `feature/<name>` or `fix/<name>` from `libre-1min-display`. Any number of
    commits while trying things out.
-2. **PR** into `libre-1min-display`; the check workflow must pass (compile + all fork tests).
+2. **PR** into `libre-1min-display`; both checks must be green before anything is integrated:
+   the check workflow (compile + all fork tests) and, in LoopFollow, **Lint** (SwiftFormat with
+   LoopFollow's settings). Run SwiftFormat 0.56.1 before pushing.
 3. **Integrate** (instead of a normal merge):
    - **new feature:** all its commits are squashed into one new commit `Feature: <name>` at the end;
    - **change to an existing feature** (fix, extension, limit, text): squashed **into that
